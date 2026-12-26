@@ -19,7 +19,8 @@ export class Grafis {
   get mutu() { return MUTU[this.nama]; }
   atur(nama, langit) { this.langit = langit; this.nama = MUTU[nama] ? nama : 'sedang'; const m = this.mutu; this.skala = 1; langit.aturBayangan(m.bayangan, m.jangkau); seragam.rinci.value = m.rinci; seragam.kabutJauh.value = m.pandang; this.r.shadowMap.needsUpdate = true; this.ukur(); }
   ukur() { const w = innerWidth, h = innerHeight; this.layar = w / Math.max(1, h); this.r.setPixelRatio(Math.min(devicePixelRatio || 1, this.mutu.titik) * this.skala); this.r.setSize(w, h, false); }
-  gambar(kamera) { if (this.nomor++ % this.mutu.segar === 0) this.r.shadowMap.needsUpdate = true; this.r.toneMappingExposure = this.langit?.pajanan ?? 1; this.r.render(this.adegan, kamera); }
+  // info.render.frame dinaikkan sendiri: tanpa ini, pada gambar yang tidak memperbarui bayangan, tulang tokoh ikut tidak diperbarui (gerakannya patah-patah)
+  gambar(kamera) { this.r.info.render.frame++; if (this.nomor++ % this.mutu.segar === 0) this.r.shadowMap.needsUpdate = true; this.r.toneMappingExposure = this.langit?.pajanan ?? 1; this.r.render(this.adegan, kamera); }
   // Dipanggil tiap gambar: dt nyata dalam detik
   pantau(dt) { if (dt > .25) return; this.rata += (dt * 1000 - this.rata) * .04; if (++this.hitung < 90) return; this.hitung = 0; const s = this.skala; if (this.rata > 24 && s > .55) this.skala = Math.max(.55, s - .12); else if (this.rata < 14.5 && s < 1) this.skala = Math.min(1, s + .06); if (s !== this.skala) this.ukur(); }
 }

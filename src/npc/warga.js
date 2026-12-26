@@ -12,7 +12,7 @@ class Orang {
 }
 
 export class KumpulanWarga {
-  constructor(jalur, padat, jumlahLalu = 12) {
+  constructor(jalur, padat, jumlahLalu = 20) {
     this.jalur = jalur; this.padat = padat; this.acak = acakBerbenih(2024); const A = this.acak; this.antre = [];
     this.isi = WARGA.map((w, i) => new Orang({ ...w, rupa: { ...rapikanRupa(w.rupa), ...w.rupa } }, 1.75 + (i % 4) * .08));
     for (let i = 0; i < jumlahLalu; i++) { const lokal = i % 3 === 0, jk = i % 2 ? 'P' : 'L', r = rupaAcak(A, jk); if (lokal) Object.assign(r, jk === 'L' ? { jubah: true, kain: A.pilih([0xd8d2c4, 0x8a97a0, 0x6d7f6a, 0xb9a98a]), kumis: true, peci: A.peluang(.5), kopiah: true, tas: false, tua: true } : { baju: 1, rambut: 2, warnaBaju: A.pilih([7, 2, 9]), warnaRambut: A.pilih([7, 0, 9]), tas: false }); this.isi.push(new Orang({ id: 'lalu' + i, lalu: true, rupa: r, rumah: RUMAH[i % RUMAH.length], bangun: 5.5 + A() * 2.5, tidur: 20.5 + A() * 3 }, A.antara(1.5, 2))); }

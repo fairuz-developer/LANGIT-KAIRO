@@ -10,7 +10,7 @@ export const W = {
   kain: [[0xa8392c, 0xe8dcc0], [0x2b6b5e, 0xe8dcc0], [0x2c5080, 0xe8dcc0], [0xc58a2a, 0xe8dcc0], [0x4f7a4a, 0xe8dcc0], [0x8f8a7a, 0xd8ccb0]],
   jemur: [0xd9534a, 0x3f7fbf, 0xf2efe6, 0xe0b340, 0x4f9a6a, 0x8a5a9a, 0x2f3b5c, 0xe88fa0], daun: [0x62773c, 0x556b38, 0x748443], daunTerang: [0x7f8c48, 0x94934a, 0x76853f], daunGelap: [0x435530, 0x4c5f35], batang: 0x6f5847, ac: 0xe6e4de, tangki: [0x2f3f55, 0xe8e4da, 0x3d6fa8], hijau: 0x1c6b50, emas: 0xe0aa35,
 };
-const T = { garis: false };
+const T = { garis: false }, BARANG = { garis: false, nyala: .34 }; // barang di rak sedikit terang di malam hari, seperti kena lampu toko
 
 // ---------- bagian-bagian rumah ----------
 export function jendela(k, x, y, z, w, h, ry, acak, krepyak) {
@@ -35,19 +35,19 @@ const ISI = { warung: 'makan', kushari: 'makan', roti: 'roti', jus: 'jus', baqal
 export function toko(k, papan, dunia, jenis, x, z, w, h, acak) {
   const isi = ISI[jenis]; k.lembar(x, h / 2 - .2, z + .03, w, h - .5, 0x3a332f); k.kotak(x, h - .75, z + .12, w, .86, .22, W.besi); const [px, pz, putar] = dunia(x, z + .245); papan.tambah(jenis, px, h - .32, pz, putar, w - .1, .8);
   if (isi === 'tutup') { k.lembar(x, (h - .8) / 2, z + .05, w - .3, h - .8, 0x7f8486, { corak: C.gulung }); k.kotak(x, .02, z + .1, w - .3, .08, .1, W.besi, T); return; }
-  k.lembar(x, (h - .8) / 2, z + .05, w - .3, h - .8, isi === 'kaca' ? W.kaca : 0xb98d5e, { nyala: .85, corak: isi === 'kaca' ? C.kaca : 0 });
+  k.lembar(x, (h - .8) / 2, z + .05, w - .3, h - .8, isi === 'kaca' ? W.kaca : 0xb98d5e, { nyala: isi === 'makan' ? .6 : .42, corak: isi === 'kaca' ? C.kaca : 0 });
   const warna = isi === 'buku' ? [0x8a2f2a, 0x2f4f86, 0x2f6b4a, 0xc79a3a, 0x5a3a6a] : isi === 'roti' ? [0xd9a05a, 0xc2803a, 0xe8bd7c] : isi === 'sayur' ? [0x4f9a3a, 0xd9412f, 0xe89a2a, 0x7fb13f, 0xe8c83a] : [0xb5382a, 0x2c5f94, 0xd2a035, 0x37785a, 0xd8d0bc, 0x5f4676, 0x2f4a6a, 0xc4683a];
   if (isi === 'makan') { // rumah makan: ubin, papan menu, dan lampu gantung
     k.lembar(x, .75, z + .06, w - .3, 1.5, 0xe9e2d2, { corak: C.ubin }); for (let i = 0; i < 3; i++) { const a = x - w * .3 + i * w * .3; k.lembar(a, 2.05, z + .07, w * .22, .8, [0x2f3b36, 0xb3362c, 0xe0a030][i], { nyala: .5 }); for (let q = 0; q < 4; q++) k.lembar(a, 2.32 - q * .17, z + .08, w * (.15 - (q % 2) * .03), .045, 0xfbf3dc); k.batang([a, h - .8, z + .6], [a, h - 1.05, z + .6], .012, W.besi, T); k.bola(a, h - 1.15, z + .6, .13, 0xffe2a0, { garis: false, nyala: 1.8 }); }
   }
-  if (isi === 'jus') for (let r = 0; r < 3; r++) { k.kotak(x, 1.2 + r * .5, z + .14, w - .5, .05, .3, W.kayu, T); for (let i = 0; i < Math.floor((w - .7) / .27); i++) k.bola(x - w / 2 + .5 + i * .27, 1.36 + r * .5, z + .16, .12, [0xe8892a, 0xe8c83a, 0xc9402f][(r + Math.floor(i / 4)) % 3], { garis: false, sisi: 6 }); }
+  if (isi === 'jus') for (let r = 0; r < 3; r++) { k.kotak(x, 1.2 + r * .5, z + .14, w - .5, .05, .3, W.kayu, T); for (let i = 0; i < Math.floor((w - .7) / .27); i++) k.bola(x - w / 2 + .5 + i * .27, 1.36 + r * .5, z + .16, .12, [0xe8892a, 0xe8c83a, 0xc9402f][(r + Math.floor(i / 4)) % 3], { garis: false, sisi: 6, nyala: .34 }); }
   if (!['baju', 'kaca', 'makan', 'jus'].includes(isi)) for (let r = 0; r < 4; r++) { k.kotak(x, .5 + r * .56, z + .12, w - .4, .04, .2, W.kayuTua, T); const n = Math.floor((w - .5) / .3); for (let i = 0; i < n; i++) { const a = x - w / 2 + .4 + i * .3, y = .54 + r * .56, wr = warna[(i * 3 + r * 2 + Math.floor(i / 3)) % warna.length], m = acak(); // tiap petak rak: buku berdiri, botol, kaleng, karung kecil, atau kotak bertumpuk
-      if (isi === 'buku') for (let q = 0; q < 3; q++) k.kotak(a - .09 + q * .09, y, z + .13, .075, .3 + ((i + q * 5) % 4) * .035, .16, warna[(i + q + r) % warna.length], T);
-      else if (m < .28) for (const q of [-.07, .07]) { k.tabung(a + q, y, z + .15, .05, .2, wr, { garis: false, sisi: 7 }); k.tabung(a + q, y + .2, z + .15, .022, .09, 0xe6dcc4, { garis: false, sisi: 5 }); }
-      else if (m < .5) for (let q = 0; q < 2; q++) k.tabung(a, y + q * .16, z + .15, .09, .15, q ? wr : 0xd8d0bc, { garis: false, sisi: 9 });
-      else if (m < .68) k.bentuk(BENTUK.bulat(.23, .3, .16, .06), a, y + .15, z + .14, 1, 1, 1, wr, T);
-      else { k.kotak(a, y, z + .13, .23, .17, .15, wr, T); if (m > .8) k.kotak(a + .01, y + .17, z + .13, .2, .15, .14, warna[(i + r) % warna.length], T); } } }
-  if (isi === 'baju') { for (let r = 0; r < 2; r++) { const y = r ? 1.28 : 2.5, n = Math.floor((w - .5) / .62); k.batang([x - w / 2 + .2, y + .06, z + .2], [x + w / 2 - .2, y + .06, z + .2], .014, W.besi, T); for (let i = 0; i < n; i++) k.bentuk(BENTUK.baju(r ? 0 : i % 2), x - w / 2 + .5 + i * .62, y, z + .2 - r * .04, .86, .86, 1, acak.pilih([0x2f4a6a, 0x8a3a30, 0xd8ccb0, 0x3a5a48, 0x6a4a66, 0xb08a4a, 0x4a4a50]), { garis: false, corak: C.kain }); } k.kotak(x, 0, z + .3, w * .8, .5, .5, W.kayu, { corak: C.kayu }); }
+      if (isi === 'buku') for (let q = 0; q < 3; q++) k.kotak(a - .09 + q * .09, y, z + .13, .075, .3 + ((i + q * 5) % 4) * .035, .16, warna[(i + q + r) % warna.length], BARANG);
+      else if (m < .28) for (const q of [-.07, .07]) { k.tabung(a + q, y, z + .15, .05, .2, wr, { garis: false, sisi: 7, nyala: .34 }); k.tabung(a + q, y + .2, z + .15, .022, .09, 0xe6dcc4, { garis: false, sisi: 5, nyala: .3 }); }
+      else if (m < .5) for (let q = 0; q < 2; q++) k.tabung(a, y + q * .16, z + .15, .09, .15, q ? wr : 0xd8d0bc, { garis: false, sisi: 9, nyala: .34 });
+      else if (m < .68) k.bentuk(BENTUK.bulat(.23, .3, .16, .06), a, y + .15, z + .14, 1, 1, 1, wr, BARANG);
+      else { k.kotak(a, y, z + .13, .23, .17, .15, wr, BARANG); if (m > .8) k.kotak(a + .01, y + .17, z + .13, .2, .15, .14, warna[(i + r) % warna.length], BARANG); } } }
+  if (isi === 'baju') { for (let r = 0; r < 2; r++) { const y = r ? 1.28 : 2.5, n = Math.floor((w - .5) / .62); k.batang([x - w / 2 + .2, y + .06, z + .2], [x + w / 2 - .2, y + .06, z + .2], .014, W.besi, T); for (let i = 0; i < n; i++) k.bentuk(BENTUK.baju(r ? 0 : i % 2), x - w / 2 + .5 + i * .62, y, z + .2 - r * .04, .86, .86, 1, acak.pilih([0x2f4a6a, 0x8a3a30, 0xd8ccb0, 0x3a5a48, 0x6a4a66, 0xb08a4a, 0x4a4a50]), { garis: false, corak: C.kain, nyala: .28 }); } k.kotak(x, 0, z + .3, w * .8, .5, .5, W.kayu, { corak: C.kayu }); }
   if (isi === 'kaca') { for (let i = 0; i <= 3; i++) k.kotak(x - w / 2 + .15 + i * (w - .3) / 3, 0, z + .1, .09, h - .8, .1, 0x4a2f22, T); k.kotak(x, 0, z + .1, w - .2, .6, .14, 0x4a2f22, { corak: C.kayu }); k.kotak(x, 2.3, z + .1, w - .2, .08, .1, 0x4a2f22, T); for (let i = 0; i < 6; i++) k.kotak(x + w * .33, .75 + i * .22, z + .16, .16, .22, .05, [0xb5382a, 0xe8e0d0, 0x2c5f94][i % 3], { garis: false, nyala: .6 }); k.lembar(x - w * .3, 1.5, z + .13, w * .2, .8, 0xd8ccb0, { nyala: .5 }); }
   if (isi === 'makan') { k.kotak(x - w * .18, 0, z + .5, w * .55, 1, .6, 0xe8dcc6); k.kotak(x - w * .18, 1, z + .5, w * .57, .05, .66, W.kayuTua, T); for (let i = 0; i < 4; i++) k.tabung(x - w * .38 + i * .45, 1.05, z + .5, .14, .14, 0xc9ccce, { garis: false, sisi: 8 }); }
   if (isi === 'sayur') for (let i = 0; i < Math.floor(w / .95); i++) { const a = x - w / 2 + .6 + i * .95; k.kotak(a, 0, z + .75, .86, .55, .85, W.kayu); for (let q = 0; q < 6; q++) k.bola(a - .26 + (q % 3) * .26, .62, z + .56 + Math.floor(q / 3) * .34, .14, warna[i % 5], { garis: false, sisi: 6 }); }
