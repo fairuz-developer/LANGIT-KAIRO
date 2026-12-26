@@ -9,7 +9,7 @@ const GAYA = {
 // bunyi(nama) memainkan suara, sikap(bicara) menggerakkan dosen. Mengembalikan jumlah jawaban benar.
 export async function jalankanKelas({ ui, sesi, dosen, pelajaran, terlambat, punyaBuku, benih, bunyi, sikap }) {
   const g = GAYA[sesi.id], ujian = sesi.jenis !== 'materi', kepala = { nama: dosen.nama, peran: sesi.nama }, soal = siapkanSoal(sesi.id, sesi.i, benih); let benar = 0;
-  const ucap = (isi, tulisanLanjut) => new Promise(r => { sikap(true); ui.bicara({ ...kepala, isi, tulisanLanjut, lanjut: () => { bunyi('klik'); r(); } }); });
+  const ucap = (isi, tulisanLanjut) => new Promise(r => { sikap(true); ui.bicara({ ...kepala, isi, tulisanLanjut, lanjut: r }); });
   const tanya = (s, n) => new Promise(r => {
     sikap(false); const atas = { ...kepala, peran: ujian ? `Soal ${n + 1} dari ${soal.length}` : `Pertanyaan ${n + 1} dari ${soal.length}` };
     if (s.susun) { const kata = punyaBuku && !ujian ? s.kata.filter(w => !s.pengecoh.includes(w)) : s.kata; ui.susun({ ...atas, isi: s.tanya, kata, jawab: j => r(jawabanSusunBenar(s, j)) }); return; }

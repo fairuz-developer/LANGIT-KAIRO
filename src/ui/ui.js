@@ -97,6 +97,9 @@ export class UI {
     const e = this.#panel(dariJudul ? 'Pengaturan' : 'Jeda', `${dariJudul ? '' : `<nav class="tab">${[['tas', 'Tas'], ['uang', 'Uang'], ['kuliah', 'Kuliah'], ['kenalan', 'Kenalan'], ['atur', 'Pengaturan']].map(([k, n]) => `<button type="button" data-tab="${k}">${n}</button>`).join('')}</nav><div data-isi="tas"></div><div data-isi="uang">${halamanUang(hidup)}</div><div data-isi="kuliah">${halamanKuliah(hidup)}</div>`}
       <form data-isi="atur"><h3>Gambar</h3><div class="baris"><span>Mutu grafis<small>Turunkan kalau terasa berat</small></span>${pilihan('mutu', [['rendah', 'Rendah'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']], mutuNama)}</div>
       <div class="baris"><span>Garis tepi</span>${pilihan('garis', [[0, 'Tanpa'], [1, 'Tipis'], [1.6, 'Tebal']], a.garis)}</div>
+      <h3>Suara</h3><label class="baris"><span>Bunyi dan langkah</span><input type="range" name="suara" min="0" max="1" step="0.05" value="${a.suara}"></label>
+      <label class="baris"><span>Suasana kota<small>Lalu lintas, burung, dan orang ramai</small></span><input type="range" name="suasana" min="0" max="1" step="0.05" value="${a.suasana}"></label>
+      <label class="baris"><span>Matikan semua suara</span><input type="checkbox" name="bisu" ${a.bisu ? 'checked' : ''}></label>
       <h3>Tampilan</h3><div class="baris"><span>Ukuran teks</span>${pilihan('teks', [[.9, 'Kecil'], [1, 'Biasa'], [1.2, 'Besar'], [1.4, 'Jumbo']], a.teks)}</div>
       <label class="baris"><span>Kontras tinggi<small>Teks putih di atas hitam pekat</small></span><input type="checkbox" name="kontras" ${a.kontras ? 'checked' : ''}></label>
       <h3>Kamera</h3><label class="baris"><span>Kepekaan</span><input type="range" name="peka" min="0.3" max="2.5" step="0.1" value="${a.peka}"></label>

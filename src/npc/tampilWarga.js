@@ -4,7 +4,7 @@ import { buatTubuh } from '../player/tubuh.js';
 import { GerakTubuh } from '../player/gerakTubuh.js';
 
 export class TampilWarga {
-  constructor(adegan, warga, padat) { this.warga = warga; this.padat = padat; this.badan = new Map(); this.pandang = new T.Frustum(); this.m = new T.Matrix4(); this.bola = new T.Sphere(new T.Vector3(), 1.3); this.giliran = 0; for (const o of warga.isi) { const t = buatTubuh(o.rupa, { ukuran: o.nama ? 384 : 256, jauh: true }), b = { t, g: new GerakTubuh(t), sisa: 0 }; t.akar.visible = false; adegan.add(t.akar); this.badan.set(o, b); } }
+  constructor(adegan, warga, padat) { this.warga = warga; this.padat = padat; this.badan = new Map(); this.pandang = new T.Frustum(); this.m = new T.Matrix4(); this.bola = new T.Sphere(new T.Vector3(), 1.3); this.giliran = 0; for (const o of warga.isi) { const t = buatTubuh(o.rupa, { ukuran: o.nama ? 384 : 256, jauh: true }), b = { t, g: new GerakTubuh(t), sisa: 0 }; b.g.langkahKaki = () => this.saatLangkah?.(o); t.akar.visible = false; adegan.add(t.akar); this.badan.set(o, b); } }
   perbarui(dt, kamera, mutu, sepi = null) { // sepi: orang di sekitar titik ini disembunyikan
     const c = kamera.position; this.giliran++; this.m.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); this.pandang.setFromProjectionMatrix(this.m);
     const urut = this.warga.isi.filter(o => !o.dalam && !(sepi && Math.hypot(o.x - sepi.x, o.z - sepi.z) < 9)).map(o => [Math.hypot(o.x - c.x, o.z - c.z), o]).sort((a, b) => a[0] - b[0]), tampil = new Set(urut.slice(0, mutu.orang).filter(([d]) => d < Math.min(95, mutu.pandang * .4)).map(q => q[1]));

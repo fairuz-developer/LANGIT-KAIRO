@@ -54,6 +54,9 @@ export function namaWilayah(x, z) {
   const j = JALAN.find(j => (j.arah === 'h' ? Math.abs(z - j.p) < j.w / 2 + TROTOAR && x > j.a && x < j.b : Math.abs(x - j.p) < j.w / 2 + TROTOAR && z > j.a && z < j.b));
   return j ? j.nama : z > 0 ? 'Hayy Asyir' : 'Nasr City';
 }
+// Jenis permukaan untuk bunyi langkah kaki
+const PASIR = [[-78, 25, -56, 47], [-10, 25, 14, 47], [100, 10, 170, 128], [-70, -64, -53.5, -36]];
+export const permukaan = (x, z) => (PASIR.some(q => dalam(q, x, z)) ? 'Tanah' : (dalam(KAMPUS, x, z) || dalam(TAMAN, x, z)) && !SETAPAK.some(q => dalam(q, x, z)) ? 'Rumput' : 'Batu');
 // Badan jalan (bukan trotoar) pada titik ini?
 export const diJalan = (x, z) => JALAN.some(j => (j.arah === 'h' ? Math.abs(z - j.p) < j.w / 2 && x > j.a && x < j.b : Math.abs(x - j.p) < j.w / 2 && z > j.a && z < j.b));
 export const diZebra = (x, z) => ZEBRA.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);

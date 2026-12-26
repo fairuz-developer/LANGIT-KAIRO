@@ -5,7 +5,7 @@ import { Masukan } from './inti/masukan.js';
 import { seragam } from './inti/bahan.js';
 import { bedaSudut, dekati } from './inti/mat.js';
 import { buatDunia } from './dunia/dunia.js';
-import { HENTIAN, MULAI, TEMPAT, diZebra, namaWilayah } from './dunia/peta.js';
+import { HENTIAN, MULAI, TEMPAT, diZebra, namaWilayah, permukaan } from './dunia/peta.js';
 import { Pemain } from './player/player.js';
 import { buatTubuh } from './player/tubuh.js';
 import { GerakTubuh } from './player/gerakTubuh.js';
@@ -30,6 +30,7 @@ import { BATAS_TEPAT, JAM_SELESAI, PINTU_BUKA, nomorMateri, predikat } from './k
 import { MATA_KULIAH } from './kuliah/mataKuliah.js';
 import { KURSI_PEMAIN, KURSI_TEMAN, RUANG, RuangKelas, TEMPAT_DOSEN } from './kuliah/ruangKelas.js';
 import { jalankanKelas } from './kuliah/sesiKelas.js';
+import { Suara } from './audio/suara.js';
 import { UI } from './ui/ui.js';
 import { muat, rapikan, simpan } from './save/simpan.js';
 
@@ -41,15 +42,16 @@ async function mulai() {
   const grafis = new Grafis(kanvas), adegan = grafis.adegan, dunia = buatDunia(adegan), { langit, padat, bangku } = dunia;
   const waktu = new Waktu(), pemain = new Pemain(padat), kamera = new Kamera(padat), masukan = new Masukan(kanvas, ui.$('sentuh')), jalur = new Jalur(padat), warga = new KumpulanWarga(jalur, padat), tampilWarga = new TampilWarga(adegan, warga, padat), lalu = new LaluLintas(), tampilLalu = new TampilKendaraan(adegan, lalu.mobil), angkutan = new Angkutan(lalu), tampilSepeda = new TampilSepeda(adegan), interaksi = new Interaksi(warga, bangku), ruang = new RuangKelas(adegan);
   const game = { grafis, dunia, waktu, pemain, kamera, masukan, warga, lalu, angkutan, interaksi, ui, keadaan: 'judul', manual: false, get data() { return data; }, get kehidupan() { return kehidupan; } }; ui.aturPeta(dunia.gedung);
-  let tokoh = null, mutu = data.atur.mutu || tebakMutu(), pengantar = new Pengantar(), kenal = {}, lawan = null, baruBicara = false, fokus = 'badan', putarTokoh = 0, detikSimpan = 0, detikPeta = 0, detikHidup = 0, jamLalu = 0, ingatKuliah = 0, wilayah = '', kehidupan = null, tempatPulang = null, dosen = null, kendara = null, naik = null, diam = 0; // kendara = sepeda yang sedang dinaiki, naik = perjalanan mikrobus atau taksi
+  let tokoh = null, mutu = data.atur.mutu || tebakMutu(), pengantar = new Pengantar(), kenal = {}, lawan = null, baruBicara = false, fokus = 'badan', putarTokoh = 0, detikSimpan = 0, detikPeta = 0, detikHidup = 0, jamLalu = 0, ingatKuliah = 0, wilayah = '', kehidupan = null, tempatPulang = null, dosen = null, kendara = null, naik = null, diam = 0, hitungLompat = 0, diUdara = 0; // kendara = sepeda yang sedang dinaiki, naik = perjalanan mikrobus atau taksi
 
   // bayangan bulat di bawah kaki, selalu ada supaya tempat mendarat jelas
   const bayang = new T.Mesh(new T.CircleGeometry(.34, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x1c2430, transparent: true, opacity: .17, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); adegan.add(bayang);
 
-  const pakai = rupa => { if (tokoh) { adegan.remove(tokoh.akar); tokoh.buang(); } tokoh = buatTubuh(rupa); tokoh.gerak = new GerakTubuh(tokoh); adegan.add(tokoh.akar); tokoh.akar.rotation.order = 'YXZ'; game.tokoh = tokoh; };
-  const terapkan = () => { ui.terapkan(data.atur); seragam.tebal.value = data.atur.garis; };
+  const pakai = rupa => { if (tokoh) { adegan.remove(tokoh.akar); tokoh.buang(); } tokoh = buatTubuh(rupa); tokoh.gerak = new GerakTubuh(tokoh); tokoh.gerak.langkahKaki = lari => { if (game.keadaan === 'main') bunyi('langkah' + permukaan(pemain.x, pemain.z), { keras: .3 + .3 * lari, laju: .94 + Math.random() * .12 }); }; adegan.add(tokoh.akar); tokoh.akar.rotation.order = 'YXZ'; game.tokoh = tokoh; };
+  const suara = game.suara = new Suara(), terapkan = () => { ui.terapkan(data.atur); suara.atur(data.atur); seragam.tebal.value = data.atur.garis; };
   const aturMutu = n => { mutu = n; grafis.atur(n, langit); }; game.aturMutu = aturMutu;
-  const bunyi = (nama, op) => game.suara?.bunyi(nama, op);
+  const bunyi = (nama, op) => suara.bunyi(nama, op); ui.akar.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.dataset.beli && !b.dataset.pakai) bunyi('klik', { keras: .5 }); }); ui.saatKetuk = () => bunyi('kapur', { keras: .5 });
+  tampilWarga.saatLangkah = o => { if (Math.hypot(o.x - pemain.x, o.z - pemain.z) < 9) bunyi('langkah' + permukaan(o.x, o.z), { x: o.x, z: o.z, keras: .28, laju: .92 + Math.random() * .16 }); };
   // tempatPulang: tempat yang disimpan kalau pemain sedang di dalam kelas atau kendaraan
   const catat = () => { if (kendara) Object.assign(kehidupan.sepeda, { x: kendara.x, z: kendara.z, arah: Math.atan2(Math.sin(kendara.arah), Math.cos(kendara.arah)) }); const { x, z, arah } = tempatPulang || pemain; if (data.main) Object.assign(data.main, { hari: waktu.hari, jam: waktu.jam, x, z, arah, kenal, tugas: [...pengantar.selesai], ...kehidupan?.data() }); return simpan(data); }; game.catat = catat;
 
@@ -65,14 +67,14 @@ async function mulai() {
   const ubah = (k, v) => { data.atur[k] = v; simpan(data); if (k === 'mutu') aturMutu(v); else terapkan(); };
   // Melompati waktu: rasa kenyang ikut turun, dan kuliah yang terlewat dicatat
   const lompatKe = j => { waktu.lompat(j); const lapar = kehidupan.kebutuhan.tunggu(waktu.total - jamLalu); jamLalu = waktu.total; warga.tempatkan(waktu.jam); berkala(); if (lapar) ui.pesan(lapar); };
-  const jeda = tab => { if (game.keadaan !== 'main') return; berhenti('jeda'); catat(); ui.menu(data, mutu, { lanjut: kembaliMain, ubah, keJudul, hidup: kehidupan, tab: tab || ui.tabTerakhir, pakai: id => pakaiBarang(id, kehidupan), waktu: j => { lompatKe(j); ui.pesan(`${waktu.namaHari}, pukul ${waktu.tulisan}`); } }); };
+  const jeda = tab => { if (game.keadaan !== 'main') return; berhenti('jeda'); catat(); ui.menu(data, mutu, { lanjut: kembaliMain, ubah, keJudul, hidup: kehidupan, tab: tab || ui.tabTerakhir, pakai: id => { const h = pakaiBarang(id, kehidupan); if (h.ok) bunyi(h.minum ? 'minum' : 'makan'); return h; }, waktu: j => { lompatKe(j); ui.pesan(`${waktu.namaHari}, pukul ${waktu.tulisan}`); } }); };
   const bukaPeta = () => { if (game.keadaan !== 'main') return; berhenti('peta'); ui.bukaPeta(pemain, sasaran(), kembaliMain); };
   // Penunjuk di peta: tugas yang sedang berjalan, atau gedung kuliah kalau hari ini ada kelas
   const sasaran = () => { const t = pengantar.sasaran(warga); if (t) return t; const b = kehidupan.akademik.berikut(waktu.hari, waktu.jam); return b?.hari === waktu.hari ? TEMPAT.kelas : null; };
   const tampilTugas = () => { const t = pengantar.kini; if (t) return ui.tugas(t, ...pengantar.hitung(t.bab)); const a = kehidupan.akademik, b = a.berikut(waktu.hari, waktu.jam); ui.tugas(b && { bab: 'Kuliah berikutnya', judul: b.nama, petunjuk: `${b.judul}, ${a.tulisHari(b, waktu.hari)} pukul 10.00.` }); };
   // Hal-hal yang cukup diperiksa dua kali per detik
   const berkala = () => {
-    const { dompet, akademik } = kehidupan, kirim = dompet.periksaKiriman(waktu.hari, waktu.jam); if (kirim) ui.pesan(`${kirim.dari} masuk: ${tulisLE(kirim.jumlah)}`, 5000);
+    const { dompet, akademik } = kehidupan, kirim = dompet.periksaKiriman(waktu.hari, waktu.jam); if (kirim) bunyi('koin'); if (kirim) ui.pesan(`${kirim.dari} masuk: ${tulisLE(kirim.jumlah)}`, 5000);
     const lewat = akademik.periksaAbsen(waktu.hari, waktu.jam); if (lewat.length) ui.pesan(lewat.length === 1 ? `Kamu melewatkan kuliah ${lewat[0].nama}.` : `Kamu melewatkan ${lewat.length} pertemuan kuliah.`, 5000);
     for (const n of akademik.tutupSemester(waktu.hari)) ui.pesan(n.lulus ? `${n.nama} lulus dengan nilai ${n.nilai}, ${predikat(n.nilai)}!` : `Nilai ${n.nama}: ${n.nilai}. Belum lulus, kuliahnya diulang mulai Sabtu.`, 7000);
     const b = akademik.berikut(waktu.hari, waktu.jam); if (b?.hari === waktu.hari && waktu.jam >= 9 && waktu.jam < 10.9 && ingatKuliah !== waktu.hari) { ingatKuliah = waktu.hari; ui.pesan(`${b.jenis === 'materi' ? 'Kuliah' : b.judul} ${b.nama} pukul 10.00 di Gedung Kuliah.`, 6000); } tampilTugas();
@@ -82,7 +84,7 @@ async function mulai() {
   // ---------- interaksi ----------
   const berdiri = () => { const d = pemain.duduk; if (!d) return; pemain.duduk = null; waktu.cepat = 1; pemain.taruh(d.x + Math.sin(d.putar) * .8, d.z + Math.cos(d.putar) * .8); };
   const lakukan = a => {
-    if (a.jenis === 'bangku') { pemain.duduk = { x: a.x, z: a.z, putar: a.putar }; waktu.cepat = 14; return; } if (a.jenis === 'panggil') { panggil(a.moda, a.x, a.arah); return; } if (a.jenis === 'naik') { tawarNaik(); return; } if (a.jenis === 'sepeda') { naikSepeda(); return; } if (a.jenis === 'kelas') { masukKelas(a.sesi); return; } if (a.jenis === 'pintu') { lihatPintu(); return; } if (a.jenis === 'papan') { if (a.papan.jejak) kehidupan.jejak.add(a.papan.jejak); berhenti('baca'); ui.baca(a.papan, kembaliMain); return; } const o = a.orang;
+    if (a.jenis === 'bangku') { pemain.duduk = { x: a.x, z: a.z, putar: a.putar }; waktu.cepat = 14; return; } if (a.jenis === 'panggil') { panggil(a.moda, a.x, a.arah); return; } if (a.jenis === 'naik') { tawarNaik(); return; } if (a.jenis === 'sepeda') { naikSepeda(); return; } if (a.jenis === 'kelas') { masukKelas(a.sesi); return; } if (a.jenis === 'pintu') { lihatPintu(); return; } if (a.jenis === 'papan') { if (a.papan.jejak) kehidupan.jejak.add(a.papan.jejak); berhenti('baca'); bunyi('kertas'); ui.baca(a.papan, kembaliMain); return; } const o = a.orang;
     if (o.lalu) { const d = SAPAAN[o.rupa.jubah || o.rupa.baju === 1 && o.rupa.jk === 'P' ? 'jubah' : 'pelajar']; o.bicara = true; o.sikap = 'bicara'; setTimeout(() => { o.bicara = false; o.sikap = 'diam'; }, 3200); ui.pesan(`“${d[Math.floor(Math.random() * d.length)]}”`); return; }
     lawan = o; baruBicara = true; o.bicara = true; o.sikapLama = o.sikap; berhenti('bicara'); ui.sembunyikan(true); const jauh = Math.hypot(o.x - pemain.x, o.z - pemain.z); if (jauh < 1.15 && o.sikap !== 'duduk') { const p = { x: o.x + (pemain.x - o.x) / jauh * 1.15, z: o.z + (pemain.z - o.z) / jauh * 1.15 }; padat.dorong(p, .34, .5, 1.7); pemain.x = p.x; pemain.z = p.z; } pemain.vx = pemain.vz = 0;
     const usai = () => { ui.selesaiBicara(); o.bicara = false; o.sikap = o.sikapLama; lawan = null; kamera.siap = false; }, tutup = () => { usai(); kembaliMain(); catat(); };
@@ -93,12 +95,12 @@ async function mulai() {
     if (o.id === 'mahmoud') return tawaranSepeda(o, usai); const t = tokoBuka(o), { dompet, kebutuhan } = kehidupan, pilihan = []; if (!t) return pilihan; pilihan.push([t.ajakan, () => { usai(); bukaToko(t, o); }]);
     if (o.id === 'laras' && dompet.uang < 30 && kebutuhan.kenyang < 40 && kehidupan.traktir !== waktu.hari) pilihan.push(['Uang saya habis, Bu…', () => { kehidupan.traktir = waktu.hari; kebutuhan.makan(45); kehidupan.jejak.add('makan'); ui.bicara({ nama: o.nama, peran: o.peran, isi: 'Sudah, duduk dulu. Makan yang ada, tidak usah dipikirkan bayarnya. Besok Ibu masakkan lagi kalau perlu.', lanjut: () => { usai(); kembaliMain(); catat(); } }); }]); return pilihan;
   };
-  const bukaToko = (t, o) => { const sapa = { laras: 'Mau makan apa hari ini?', karim: 'Porsi kecil atau besar?', samir: 'Silakan pilih.', nadia: 'Buku kuliah ada di rak depan.', zaid: 'Semua baru datang tadi pagi!' }[o.id]; berhenti('toko'); ui.sembunyikan(true); ui.toko({ ...t, sapaan: sapa }, kehidupan, id => { const h = beli(id, { ...kehidupan, hari: waktu.hari, toko: t.nama }); if (h.makan) kehidupan.jejak.add('makan'); return h; }, () => { kembaliMain(); catat(); }); };
+  const bukaToko = (t, o) => { const sapa = { laras: 'Mau makan apa hari ini?', karim: 'Porsi kecil atau besar?', samir: 'Silakan pilih.', nadia: 'Buku kuliah ada di rak depan.', zaid: 'Semua baru datang tadi pagi!' }[o.id]; berhenti('toko'); ui.sembunyikan(true); ui.toko({ ...t, sapaan: sapa }, kehidupan, id => { const h = beli(id, { ...kehidupan, hari: waktu.hari, toko: t.nama }); if (h.makan) kehidupan.jejak.add('makan'); if (h.ok) { bunyi('koin'); setTimeout(() => bunyi(h.minum ? 'minum' : h.makan ? 'makan' : ['bukuarab', 'bukusejarah', 'catatan'].includes(id) ? 'kertas' : 'kresek'), 260); } else bunyi('salah', { keras: .6 }); return h; }, () => { kembaliMain(); catat(); }); };
 
   // ---------- kuliah ----------
   const pindah = async (teks, saatGelap) => { berhenti('pindah'); ui.sembunyikan(true); ui.bersihkanPesan(); await ui.gelap(teks, saatGelap); };
   const pintuKelas = () => { const s = kehidupan.akademik.kini(waktu.hari, waktu.jam); return s ? { jenis: 'kelas', sesi: s, tombol: 'Masuk', label: `masuk kelas ${s.nama}` } : { jenis: 'pintu', tombol: 'Jadwal', label: 'melihat jadwal kelas' }; };
-  const lihatPintu = () => { const a = kehidupan.akademik, b = a.berikut(waktu.hari, waktu.jam); ui.pesan(!b ? 'Kuliah semester ini sudah selesai.' : b.hari === waktu.hari && waktu.jam < PINTU_BUKA ? `Pintu dibuka pukul 09.30 untuk ${b.nama}.` : `Kelas berikutnya: ${b.nama}, ${a.tulisHari(b, waktu.hari)} pukul 10.00.`, 5000); };
+  const lihatPintu = () => { bunyi('kertas'); const a = kehidupan.akademik, b = a.berikut(waktu.hari, waktu.jam); ui.pesan(!b ? 'Kuliah semester ini sudah selesai.' : b.hari === waktu.hari && waktu.jam < PINTU_BUKA ? `Pintu dibuka pukul 09.30 untuk ${b.nama}.` : `Kelas berikutnya: ${b.nama}, ${a.tulisHari(b, waktu.hari)} pukul 10.00.`, 5000); };
   const masukKelas = async s => {
     const mk = MATA_KULIAH[s.id], materi = s.jenis === 'materi', p = materi ? mk.pelajaran[nomorMateri(s.i)] : null, guru = warga.cari(s.dosen); let duduk = null; tempatPulang = { x: TEMPAT.kelas.x, z: TEMPAT.kelas.z, arah: -Math.PI / 2 };
     const teman = [...['nisrina', 'rafi', 'salma', 'dimas'].map(id => warga.cari(id)), ...warga.isi.filter(o => o.lalu && !o.rupa.tua && !o.rupa.jubah)].slice(0, KURSI_TEMAN.length - 1);
@@ -160,7 +162,7 @@ async function mulai() {
 
   // ---------- tombol ----------
   masukan.saatJeda = () => jeda(); ui.$('jeda').onclick = () => jeda(); ui.$('dompet').onclick = () => jeda('uang'); ui.$('bukaPeta').onclick = bukaPeta;
-  addEventListener('keydown', e => { if (game.keadaan === 'bicara' || game.keadaan === 'kelas') { if (ui.tombolBicara(e.code)) e.preventDefault(); return; } if (ui.panelTerbuka) { if (e.code === 'Escape' || (e.code === 'KeyM' && game.keadaan === 'peta') || (e.code === 'KeyE' && game.keadaan === 'baca')) { e.preventDefault(); ui.tutupPanel(); } return; } if (e.code === 'Escape' && game.keadaan === 'main') jeda(); });
+  addEventListener('keydown', e => { if (game.keadaan === 'bicara' || game.keadaan === 'kelas') { if (ui.tombolBicara(e.code)) { e.preventDefault(); if (!e.code.startsWith('Arrow')) bunyi('klik', { keras: .5 }); } return; } if (ui.panelTerbuka) { if (e.code === 'Escape' || (e.code === 'KeyM' && game.keadaan === 'peta') || (e.code === 'KeyE' && game.keadaan === 'baca')) { e.preventDefault(); ui.tutupPanel(); } return; } if (e.code === 'Escape' && game.keadaan === 'main') jeda(); });
   masukan.saatGanti = s => { if (game.keadaan === 'main') ui.aturSentuh(s); };
   masukan.gambarStik = s => { const e = ui.$('stik'); e.hidden = s.id === null; e.style.left = s.x + 'px'; e.style.top = s.y + 'px'; e.firstChild.style.transform = `translate(${s.ax * 44}px, ${s.ay * 44}px)`; };
   const tekan = (id, turun, naik) => { const b = ui.$(id); b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); turun(); }, { passive: false }); b.addEventListener('touchend', e => { e.preventDefault(); naik?.(); }); b.addEventListener('touchcancel', () => naik?.()); };
@@ -175,7 +177,7 @@ async function mulai() {
     if (pemain.duduk) { const d = pemain.duduk; pemain.x = dekati(pemain.x, d.x + Math.sin(d.putar) * .06, 9, dt); pemain.z = dekati(pemain.z, d.z + Math.cos(d.putar) * .06, 9, dt); pemain.arah += bedaSudut(pemain.arah, d.putar) * (1 - Math.exp(-9 * dt)); pemain.vx = pemain.vz = 0; ui.ajakan({ tombol: 'Berdiri', label: 'berdiri' }); if (aksi || Math.hypot(niat.x, niat.z) > .3 || niat.lompat) berdiri(); }
     else if (kendara) gerakSepeda(dt, niat, aksi);
     else {
-      pemain.perbarui(dt, niat); diam = pemain.laju < .3 ? diam + dt : 0; const q = { x: pemain.x, z: pemain.z }; if (pemain.y < 1.3) lalu.dorong(q, .34); warga.dorong(q, .3); { const b = kehidupan.sepeda, e = b ? Math.hypot(q.x - b.x, q.z - b.z) : 9; if (e < .5 && e > 1e-4) { q.x = b.x + (q.x - b.x) / e * .5; q.z = b.z + (q.z - b.z) / e * .5; } } if (q.x !== pemain.x || q.z !== pemain.z) { padat.dorong(q, .34, pemain.y + .38, pemain.y + 1.7); pemain.x = q.x; pemain.z = q.z; }
+      pemain.perbarui(dt, niat); diam = pemain.laju < .3 ? diam + dt : 0; if (pemain.jumlahLompat !== hitungLompat) { hitungLompat = pemain.jumlahLompat; bunyi('lompat'); } if (pemain.diTanah && diUdara < -4) bunyi('mendarat', { keras: Math.min(1, -diUdara / 11) }); diUdara = pemain.diTanah ? 0 : pemain.vy; const q = { x: pemain.x, z: pemain.z }; if (pemain.y < 1.3) lalu.dorong(q, .34); warga.dorong(q, .3); { const b = kehidupan.sepeda, e = b ? Math.hypot(q.x - b.x, q.z - b.z) : 9; if (e < .5 && e > 1e-4) { q.x = b.x + (q.x - b.x) / e * .5; q.z = b.z + (q.z - b.z) / e * .5; } } if (q.x !== pemain.x || q.z !== pemain.z) { padat.dorong(q, .34, pemain.y + .38, pemain.y + 1.7); pemain.x = q.x; pemain.z = q.z; }
       const a = interaksi.perbarui(pemain, kenal); ui.ajakan(a); if (aksi && a) lakukan(a);
     } if (peta) bukaPeta(); else if (tas) jeda('tas');
   };
@@ -183,7 +185,7 @@ async function mulai() {
     if (!(dt > 0)) return; // dua gambar pada waktu yang sama: tidak ada yang perlu dihitung
     const s = game.keadaan, m = s === 'main', hidup = !['jeda', 'peta', 'baca', 'toko', 'pindah'].includes(s), k = kamera.kamera, layar = grafis.layar;
     if (m) gerakPemain(dt); else if (s === 'naik') gerakNaik(dt); if (m && game.keadaan !== 'main') { /* baru saja membuka percakapan atau panel */ }
-    if (s === 'kelas') ruang.perbarui(dt); else if (hidup) { waktu.perbarui(s === 'bicara' ? dt * .25 : dt); warga.perbarui(dt, waktu.jam, pemain); lalu.perbarui(dt, [...(m || s === 'bicara' ? [pemain] : []), ...warga.isi.filter(o => !o.dalam && Math.abs(o.z) < 12)]); const k = angkutan.perbarui(dt); if (k === 'siap') bunyi('klakson'); else if (k === 'pergi' && m) ui.pesan('Kendaraannya sudah pergi. Panggil lagi kalau perlu.'); else if (k === 'sampai' && naik && !naik.usai) turun(false); }
+    if (s === 'kelas') ruang.perbarui(dt); else if (hidup) { waktu.perbarui(s === 'bicara' ? dt * .25 : dt); warga.perbarui(dt, waktu.jam, pemain); lalu.perbarui(dt, [...(m || s === 'bicara' ? [pemain] : []), ...warga.isi.filter(o => !o.dalam && Math.abs(o.z) < 12)]); const k = angkutan.perbarui(dt); if (k === 'siap') bunyi('klakson', { x: angkutan.mobil.x, z: angkutan.mobil.z, keras: .8 }); else if (k === 'pergi' && m) ui.pesan('Kendaraannya sudah pergi. Panggil lagi kalau perlu.'); else if (k === 'sampai' && naik && !naik.usai) turun(false); }
     if (m) { // rasa kenyang turun mengikuti jam permainan
       const lapar = kehidupan.kebutuhan[pemain.duduk ? 'tunggu' : 'jalan'](waktu.total - jamLalu); if (lapar) ui.pesan(lapar); pemain.batasTenaga = kehidupan.kebutuhan.batasTenaga; if ((detikHidup += dt) > .5) { detikHidup = 0; berkala(); const q = kehidupan.sepeda; if (q && !q.milik && q.sewa < waktu.hari && !kendara) { kehidupan.sepeda = null; ui.pesan('Masa sewa habis. Sepedanya sudah dikembalikan ke Am Mahmoud.', 5000); } } } if (kehidupan) jamLalu = waktu.total;
     if (s === 'bicara' && lawan) { pemain.arah += bedaSudut(pemain.arah, Math.atan2(lawan.x - pemain.x, lawan.z - pemain.z)) * (1 - Math.exp(-9 * dt)); if (lawan.sikapLama !== 'duduk') lawan.sikap = 'bicara'; kamera.bicara(dt, pemain, lawan, layar, baruBicara); baruBicara = false; }
@@ -196,11 +198,11 @@ async function mulai() {
       const w = namaWilayah(pemain.x, pemain.z); if (w !== wilayah) { wilayah = w; ui.teks('wilayah', w); } ui.teks('jam', waktu.tulisan); ui.teks('hari', `${waktu.namaHari}, hari ke-${waktu.hari} · ${waktu.bagian}`); ui.tenaga(pemain.tenaga, pemain.lelah); ui.dompet(kehidupan.dompet.uang, kehidupan.kebutuhan.kenyang); if (m && pemain.diBatas) ui.pesan('Wilayah ini dibuka di pembaruan berikutnya.');
       if ((detikPeta -= dt) < 0) { detikPeta = .1; ui.peta.kecil(ui.$('petaKecil'), pemain, sasaran(), warga.isi.filter(o => !o.dalam && kenal[o.id])); } if ((detikSimpan += dt) > 15) { detikSimpan = 0; catat(); }
       if (m && angkutan.mobil && Math.abs(pemain.x - angkutan.mobil.tuju) > 30) angkutan.lepas();
-      const beres = pengantar.periksa({ kenal, wilayah, duduk: !!pemain.duduk, jejak: kehidupan.jejak, punyaCatatan: kehidupan.tas.punya('catatan') }); if (beres) { tampilTugas(); ui.pesan(pengantar.kini ? `Selesai: ${beres.judul}` : 'Kamu sudah bisa hidup mandiri di sini. Sekarang jelajahi sesukamu!', 4200); catat(); }
+      const beres = pengantar.periksa({ kenal, wilayah, duduk: !!pemain.duduk, jejak: kehidupan.jejak, punyaCatatan: kehidupan.tas.punya('catatan') }); if (beres) { tampilTugas(); bunyi('benar', { keras: .7 }); ui.pesan(pengantar.kini ? `Selesai: ${beres.judul}` : 'Kamu sudah bisa hidup mandiri di sini. Sekarang jelajahi sesukamu!', 4200); catat(); }
     }
     if (hidup) tokoh.gerak.perbarui(dt, { laju: pemain.duduk ? 0 : pemain.laju, diTanah: pemain.diTanah, vy: pemain.vy, vyLalu: pemain.vyLalu, belok: pemain.belok, sikap: kendara ? 'sepeda' : pemain.duduk ? 'duduk' : null, kayuh: kendara?.kayuh, kemudi: kendara ? kemudi(kendara) : 0, tenang: s === 'buat' });
     tokoh.akar.position.set(pemain.x, pemain.y, pemain.z); tokoh.akar.rotation.set(0, pemain.arah, kendara ? kendara.miring : 0); tokoh.akar.visible = s !== 'judul' && !naik && !(m && kamera.nyata < .95); const lantai = padat.lantai(pemain.x, pemain.z, pemain.y, .1); bayang.position.set(pemain.x, lantai + .03, pemain.z); bayang.scale.setScalar(Math.max(.35, 1 - (pemain.y - lantai) * .16)); bayang.visible = tokoh.akar.visible && !kendara; { const q = s === 'judul' || s === 'buat' ? null : kendara || kehidupan?.sepeda; tampilSepeda.perbarui(q, q ? (kendara ? kendara.y : padat.lantai(q.x, q.z, .4)) : 0, !!kendara); }
-    k.updateMatrixWorld(); tampilWarga.perbarui(hidup ? dt : 0, k, grafis.mutu, s === 'buat' ? pemain : null); tampilLalu.perbarui(k, grafis.mutu); dunia.perbarui(hidup ? dt : 0, waktu.jam, s === 'judul' ? { x: -32, z: 30 } : pemain, k, grafis.mutu);
+    k.updateMatrixWorld(); suara.perbarui(dt, { jam: waktu.jam, keadaan: s, kamera: k, pemain: s === 'judul' ? { x: -32, z: 50 } : pemain, mobil: lalu.mobil, kendara }); tampilWarga.perbarui(hidup ? dt : 0, k, grafis.mutu, s === 'buat' ? pemain : null); tampilLalu.perbarui(k, grafis.mutu); dunia.perbarui(hidup ? dt : 0, waktu.jam, s === 'judul' ? { x: -32, z: 30 } : pemain, k, grafis.mutu);
   };
   game.gambar = () => grafis.r.render(adegan, kamera.kamera);
 
