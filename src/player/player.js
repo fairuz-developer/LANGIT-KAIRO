@@ -8,10 +8,13 @@ export const ATUR = { jalan: 2.9, lari: 6.4, lompat: 6.2, gravitasi: 20, jariJar
 export class Pemain {
   constructor(tabrakan) {
     this.tabrakan = tabrakan; this.x = MULAI.x; this.z = MULAI.z; this.y = 0; this.duduk = null; this.vx = this.vy = this.vz = 0; this.arah = MULAI.arah; this.belok = 0;
-    this.diTanah = true; this.tenaga = ATUR.tenaga; this.batasTenaga = ATUR.tenaga; this.lelah = false; this.berlari = false; this.sejakTanah = 0; this.mintaLompat = 9; this.vyLalu = 0; this.jumlahLompat = 0; this.taruh(this.x, this.z);
+    this.diTanah = true; this.tenaga = ATUR.tenaga; this.batasTenaga = ATUR.tenaga; this.lelah = false; this.berlari = false; this.sejakTanah = 0; this.mintaLompat = 9; this.vyLalu = 0; this.jumlahLompat = 0; this.kali = { lari: 1, tenaga: 1, pulih: 1 }; this.lesat = 0; this.lx = this.lz = 0; this.taruh(this.x, this.z);
   }
   get laju() { return Math.hypot(this.vx, this.vz); }
   taruh(x, z, y = 99) { this.x = x; this.z = z; this.y = this.tabrakan.lantai(x, z, y === 99 ? tinggiTanah(x, z) : y); this.vx = this.vy = this.vz = 0; this.diTanah = true; }
+
+  // Gerakan paksa sesaat: melesat atau terdorong pukulan
+  dorongan(vx, vz, lama) { this.lx = vx; this.lz = vz; this.lesat = lama; }
 
   // niat: { x, z } arah di dunia (panjang 0..1), lari, lompat (baru ditekan), tahan (tombol lompat masih ditekan)
   perbarui(dt, niat) { if (niat.lompat) this.mintaLompat = 0; for (let sisa = Math.min(dt, .1); sisa > 1e-5;) { const d = Math.min(sisa, 1 / 60); this.#langkah(d, niat); sisa -= d; } }
@@ -19,9 +22,10 @@ export class Pemain {
   #langkah(dt, niat) {
     const A = ATUR, kuat = Math.min(1, Math.hypot(niat.x, niat.z)), gerak = kuat > .08;
     // tenaga
-    this.berlari = niat.lari && gerak && !this.lelah; if (this.berlari && this.diTanah) { this.tenaga -= 9 * dt; if (this.tenaga <= 0) { this.tenaga = 0; this.lelah = true; } } else if (!this.berlari) { this.tenaga = Math.min(this.batasTenaga, this.tenaga + 24 * dt); if (this.tenaga > 30) this.lelah = false; }
+    this.berlari = niat.lari && gerak && !this.lelah; if (this.berlari && this.diTanah) { this.tenaga -= 9 * this.kali.tenaga * dt; if (this.tenaga <= 0) { this.tenaga = 0; this.lelah = true; } } else if (!this.berlari) { this.tenaga = Math.min(this.batasTenaga, this.tenaga + 24 * this.kali.pulih * dt); if (this.tenaga > 30) this.lelah = false; }
     // kecepatan mendatar
-    const maks = (this.berlari ? A.lari : A.jalan) * kuat, tx = gerak ? niat.x / kuat * maks : 0, tz = gerak ? niat.z / kuat * maks : 0, cepat = this.diTanah ? (gerak ? 11 : 14) : 3.2; this.vx = dekati(this.vx, tx, cepat, dt); this.vz = dekati(this.vz, tz, cepat, dt);
+    const maks = (this.berlari ? A.lari : A.jalan) * this.kali.lari * kuat, tx = gerak ? niat.x / kuat * maks : 0, tz = gerak ? niat.z / kuat * maks : 0, cepat = this.diTanah ? (gerak ? 11 : 14) : 3.2; this.vx = dekati(this.vx, tx, cepat, dt); this.vz = dekati(this.vz, tz, cepat, dt);
+    if (this.lesat > 0) { this.lesat -= dt; this.vx = this.lx; this.vz = this.lz; }
     if (gerak) { const d = bedaSudut(this.arah, Math.atan2(niat.x, niat.z)), p = d * (1 - Math.exp(-(this.diTanah ? 13 : 6) * dt)); this.arah += p; this.belok = dekati(this.belok, p / dt, 10, dt); } else this.belok = dekati(this.belok, 0, 10, dt);
     // lompat: masih boleh sesaat setelah meninggalkan tepi, dan tombol yang ditekan sedikit terlalu awal tetap dihitung
     this.sejakTanah = this.diTanah ? 0 : this.sejakTanah + dt; this.mintaLompat += dt;

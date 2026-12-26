@@ -3,7 +3,7 @@ import { bedaSudut } from '../inti/mat.js';
 import { BACAAN } from './papanBaca.js';
 
 export class Interaksi {
-  constructor(warga, bangku) { this.warga = warga; this.bangku = bangku; this.kini = null; this.titik = []; } // titik = [{ x, z, r, buat }], buat() boleh mengembalikan null
+  constructor(warga, bangku) { this.warga = warga; this.bangku = bangku; this.kini = null; this.titik = []; this.sumber = []; } // titik = [{ x, z, r, buat }], buat() boleh mengembalikan null. sumber = fungsi yang mengembalikan daftar titik saat itu
 
   perbarui(p, kenal) {
     let baik = null, nilai = Infinity;
@@ -11,7 +11,7 @@ export class Interaksi {
     for (const o of this.warga.isi) if (!o.dalam) coba(o.x, o.z, 2.3, () => ({ jenis: 'orang', orang: o, tombol: o.lalu ? 'Sapa' : 'Bicara', label: o.lalu ? 'menyapa' : kenal[o.id] ? `bicara dengan ${o.nama}` : `bicara dengan ${o.peran.toLowerCase()}` }), -.4);
     for (const [x, z, putar] of this.bangku) if (!this.warga.isi.some(o => o.sikap === 'duduk' && Math.hypot(o.x - x, o.z - z) < .6)) coba(x, z, 1.6, () => ({ jenis: 'bangku', x, z, putar, tombol: 'Duduk', label: 'duduk' }));
     for (const b of BACAAN) coba(b.x, b.z, b.r, () => ({ jenis: 'papan', papan: b, tombol: 'Baca', label: b.label.toLowerCase() }));
-    for (const t of this.titik) coba(t.x, t.z, t.r, t.buat, t.berat ?? .3);
+    for (const t of this.titik) coba(t.x, t.z, t.r, t.buat, t.berat ?? .3); for (const f of this.sumber) for (const t of f()) coba(t.x, t.z, t.r, t.buat, t.berat ?? -.6);
     return this.kini = baik;
   }
 }

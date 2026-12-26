@@ -1,4 +1,5 @@
 // Pemutar suara: menyalakan suara setelah sentuhan pertama, mengatur keras-pelan, serta arah dan jarak sumbernya.
+import { LAGU } from './radio.js';
 import { dalam, KAMPUS, TAMAN } from '../dunia/peta.js';
 import { halus, jepit } from '../inti/mat.js';
 import { LAJU, SEKALI, TERUS } from './racikan.js';
@@ -23,7 +24,7 @@ export class Suara {
   }
   atur(a, langsung) { this.nilai = { suara: a.suara, suasana: a.suasana, bisu: a.bisu }; if (!this.ctx) return; const t = this.ctx.currentTime, s = langsung ? .001 : .05; this.induk.gain.setTargetAtTime(a.bisu ? 0 : 1.9, t, s); this.efek.gain.setTargetAtTime(a.suara ** 1.6, t, s); this.latar.gain.setTargetAtTime(a.suasana ** 1.6, t, s); }
 
-  #olah(nama, ragam) { const k = nama + ragam; let b = this.olahan.get(k); if (!b) { const x = (SEKALI[nama] || TERUS[nama])(ragam); b = this.ctx.createBuffer(1, x.length, LAJU); b.copyToChannel(x, 0); this.olahan.set(k, b); } return b; }
+  #olah(nama, ragam) { const k = nama + ragam; let b = this.olahan.get(k); if (!b) { const x = (SEKALI[nama] || TERUS[nama] || LAGU[nama])(ragam); b = this.ctx.createBuffer(1, x.length, LAJU); b.copyToChannel(x, 0); this.olahan.set(k, b); } return b; }
   #arah(x, z) { const dx = x - this.dengar.x, dz = z - this.dengar.z, d = Math.hypot(dx, dz); return [d, jepit((dx * this.dengar.kx + dz * this.dengar.kz) / Math.max(d, 3), -1, 1) * .8]; }
 
   // Memainkan satu bunyi. x, z = tempatnya di dunia (kosong berarti di telinga pemain)
@@ -45,6 +46,7 @@ export class Suara {
     const urut = luar ? s.mobil.map(m => [this.#arah(m.x, m.z), m]).filter(q => q[0][0] < JAUH_MOBIL).sort((a, b) => a[0][0] - b[0][0]).slice(0, SUARA_MOBIL) : [], pakai = new Set(urut.map(q => q[1]));
     for (let i = 0; i < SUARA_MOBIL; i++) if (this.mobil[i] && !pakai.has(this.mobil[i])) this.mobil[i] = null; for (const [, m] of urut) if (!this.mobil.includes(m)) this.mobil[this.mobil.indexOf(null)] = m;
     for (let i = 0; i < SUARA_MOBIL; i++) { const m = this.mobil[i], k = 'mobil' + i; if (!m) { const v = this.terus[k]; if (v) v.g.gain.setTargetAtTime(0, this.ctx.currentTime, .15); continue; } const [d, pan] = this.#arah(m.x, m.z), [nama, keras] = MESIN[m.jenis]; this.#setel(k, nama, redup * keras * (.35 + .065 * m.v) * (1 - d / JAUH_MOBIL) / (1 + (d / 8) ** 2), pan, .62 + m.v * .062); }
+    const T = s.setir, radio = T && s.radio && s.keadaan === 'main' ? 'radio-' + s.radio : null; if (radio && !this.olahan.has(radio + 0) && !this.siapRadio) { this.siapRadio = true; setTimeout(() => { this.#olah(radio, 0); this.siapRadio = false; }, 30); } this.#setel('radio', radio || this.terus.radio?.nama || 'radio-', radio ? .34 : 0, 0, 1, false); this.#setel('setir', 'mesinTuktuk', T && luar ? redup * (.2 + Math.abs(T.v) * .02) : 0, 0, .55 + Math.abs(T?.v || 0) * .075, false);
     const v = s.kendara?.v || 0; this.#setel('roda', 'roda', s.keadaan === 'main' ? jepit(v / 9, 0, 1) * .3 : 0, 0, .25 + v * .13, false);
     // burung di siang hari dan klakson sesekali dari kejauhan
     if (luar && redup === 1) { if ((this.kicau -= dt) < 0) { this.kicau = (hijau ? 1.1 : 4) * (.4 + Math.random() * 1.8); if (siang > .5 && Math.random() < .85) this.bunyi('burung' + (1 + Math.floor(Math.random() * 3)), { x: x + (Math.random() - .5) * 26, z: z + (Math.random() - .5) * 26, keras: hijau ? .55 : .25, laju: .9 + Math.random() * .22, latar: true }); }

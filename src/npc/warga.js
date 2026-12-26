@@ -32,7 +32,7 @@ export class KumpulanWarga {
     // hanya satu pencarian jalan per gambar, supaya tidak tersendat
     const a = this.antre.shift(); if (a) { const [x, z, arah, sikap] = a.tuju, j = this.jalur.cari(a.x, a.z, x, z); if (j) { if (j.length < 2) j.push(null); j[j.length - 1] = [x, z]; a.titik = j; a.ke = 1; a.arahTuju = arah; a.sikapTuju = sikap; a.sikap = 'diam'; a.dalam = false; a.macet = 0; } else { a.taruh(x, z, arah); a.sikap = sikap === 'pulang' ? 'diam' : sikap; a.dalam = sikap === 'pulang'; } }
     for (const o of this.isi) {
-      if (o.bicara) { o.laju = dekati(o.laju, 0, 9, dt); this.#hadap(o, Math.atan2(pemain.x - o.x, pemain.z - o.z), dt); continue; }
+      if (o.ikut) continue; if (o.bicara) { o.laju = dekati(o.laju, 0, 9, dt); this.#hadap(o, Math.atan2(pemain.x - o.x, pemain.z - o.z), dt); continue; }
       if (o.lalu) { const malam = jam < o.bangun || jam > o.tidur; if (malam && !o.pulang) { o.pulang = true; this.#pergi(o, ...o.rumah, 0, 'pulang'); } else if (!malam && o.pulang && o.dalam) { o.pulang = false; o.taruh(...o.rumah); o.tunggu = 0; } if (!o.pulang && !o.titik && !this.antre.includes(o) && (o.tunggu -= dt) < 0) { const s = this.acak.pilih(SINGGAH); o.tunggu = this.acak.antara(6, 26); if (Math.hypot(s[0] - o.x, s[1] - o.z) > 12) this.#pergi(o, s[0] + this.acak.antara(-.8, .8), s[1] + this.acak.antara(-.4, .4), s[2], 'diam'); } }
       else { const s = saatIni(o.jadwal, jam); if (s !== o.slot) { o.slot = s; const [, t, sikap] = o.jadwal[s]; this.#pergi(o, ...TITIK[t], sikap); } }
       if (o.titik) this.#jalan(o, dt, pemain); else { o.laju = dekati(o.laju, 0, 9, dt); const d = Math.hypot(pemain.x - o.x, pemain.z - o.z); this.#hadap(o, d < 2.2 && o.sikap !== 'duduk' && !o.dalam ? Math.atan2(pemain.x - o.x, pemain.z - o.z) : o.arahDiam, dt, 5); }
@@ -52,5 +52,5 @@ export class KumpulanWarga {
   }
 
   // Mendorong pemain keluar dari badan orang
-  dorong(p, r) { for (const o of this.isi) { if (o.dalam) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = r + .24; if (d < m) { const k = d > 1e-4 ? m / d : 0; p.x = o.x + (k ? dx * k : m); p.z = o.z + dz * k; } } }
+  dorong(p, r) { for (const o of this.isi) { if (o.dalam || o.ikut) continue; const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = r + .24; if (d < m) { const k = d > 1e-4 ? m / d : 0; p.x = o.x + (k ? dx * k : m); p.z = o.z + dz * k; } } }
 }
