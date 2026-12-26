@@ -21,10 +21,13 @@ export function susunKota(papan) {
 
   // ---------- 1. tanah, jalan, dan garis jalan ----------
   datar(-260, -230, 260, 240, -.02, 0xd8bf94, C.pasir);
-  for (const j of JALAN) { const h = j.w / 2, y = j.utama ? .012 : j.arah === 'h' ? .008 : .004; j.arah === 'h' ? datar(j.a, j.p - h, j.b, j.p + h, y, 0x6b6a6c, C.aspal) : datar(j.p - h, j.a, j.p + h, j.b, y, 0x737174, C.aspal); }
+  for (const j of JALAN) { const h = j.w / 2, y = j.utama ? .012 : j.arah === 'h' ? .008 : .004; j.arah === 'h' ? datar(j.a, j.p - h, j.b, j.p + h, y, 0x7d746d, C.aspal) : datar(j.p - h, j.a, j.p + h, j.b, y, 0x837a72, C.aspal); }
   const lurus = (x, z, w, d, warna = 0xe8e4d8) => L.kotak(x, .012, z, w, .012, d, warna, { garis: false });
   for (let x = -250; x < 250; x += 7) for (const q of [-1, 1]) if (!JALAN.some(j => j.arah === 'v' && Math.abs(x - j.p) < 7)) lurus(x, q * 5.6, 3, .16);
   for (const j of JALAN) if (!j.utama && j.w >= 9) for (let s = j.a + 14; s < j.b - 4; s += 6) if (!JALAN.some(o => o !== j && o.arah !== j.arah && Math.abs(s - o.p) < 8)) j.arah === 'h' ? lurus(s, j.p, 2.6, .13) : lurus(j.p, s, .13, 2.6);
+  // garis kuning ganda di tepi pembatas, tutup got, dan tambalan aspal
+  for (let x = -248; x < 248; x += 8) if (!JALAN.some(j => j.arah === 'v' && Math.abs(x - j.p) < 9)) for (const q of [-1, 1]) for (const e of [1.5, 1.75]) lurus(x, q * e, 8, .09, 0xcf9a34);
+  for (const [x, z] of [[-34.5, 22], [-29.6, 41], [-33.4, 57], [-60, 6.5], [-12, -6.6], [22, 7], [-90, 7], [-120, -6.4], [-146, 5.8], [80, -6], [-60, 66], [4, 65.4]]) P.got(L, x, z); for (const [x, z, w, d] of [[-30, 30, 2.2, 3.4], [-34.4, 47, 1.8, 2.6], [-72, 4, 3.6, 1.6], [-5, 5.4, 4.2, 1.9], [44, -4.6, 3.2, 1.6], [-103, -5, 4, 1.7], [-134, 4.4, 3.4, 1.8]]) P.tambalan(L, x, z, w, d);
   for (const [x, z, w, d] of ZEBRA) { const h = Math.min(d, 18); if (w < d) for (let i = 0; i < h / .95; i++) lurus(x, z - h / 2 + (i + .5) * .95, w, .5); else for (let i = 0; i < w / .95; i++) lurus(x - w / 2 + (i + .5) * .95, z, .5, d); }
   // pembatas tengah jalan utama, terputus di penyeberangan
   for (const [a, b] of [[-250, -44], [-38, 57], [63, 250]]) { L.kotak((a + b) / 2, 0, 0, b - a, .22, 2.2, 0xcfc6b4, { garis: false, corak: C.beton }); datar(a + .3, -.8, b - .3, .8, .235, 0x7f9a4e, C.rumput); padat.kotak((a + b) / 2, 0, (b - a) / 2, 1.1, 0, -1, .22); for (let x = a + 5; x < b - 3; x += 15) (Math.round(x) % 2 ? B.palem : B.pohon)(di(x, 0), padat, acak, x, 0, acak.antara(4.6, 6.6)); }

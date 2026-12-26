@@ -20,7 +20,7 @@ export function peti(cetak, padat, acak, x, z, n = 3) { const k = new Kuas(cetak
 export function karung(cetak, padat, acak, x, z, isi, putar = 0) { const k = new Kuas(cetak, x, TT, z, putar); isi.forEach((w, i) => { const a = (i - (isi.length - 1) / 2) * .56; k.tabung(a, 0, 0, .25, .46, 0xb59a70, { sisi: 10, atas: .94, corak: C.kain }); k.tabung(a, .44, 0, .25, .07, 0xc9ae82, { garis: false, sisi: 10, atas: 1.05 }); k.bentuk(BENTUK.limas(10), a, .6, 0, .22, .2, .22, w, T); }); padat.kotak(x, z, isi.length * .28, .27, putar, -1, .6); }
 
 export function got(L, x, z) { L.tabung(x, .013, z, .42, .02, 0x3c3a3c, { garis: false, sisi: 20 }); L.tabung(x, .02, z, .34, .018, 0x55514f, { garis: false, sisi: 20, corak: C.gulung }); }
-export function tambalan(L, x, z, w, d) { L.kotak(x, .002, z, w, .0125, d, 0x3f3b3d, { garis: false, corak: C.aspal }); }
+export function tambalan(L, x, z, w, d) { L.kotak(x, .002, z, w, .0125, d, 0x665e58, { garis: false, corak: C.aspal }); }
 
 export function payung(cetak, padat, acak, x, z, warna = 0xe6dcc4) { // meja kedai dengan payung besar
   const k = new Kuas(cetak, x, TT, z, acak() * 3); k.tabung(0, 0, 0, .28, .08, W.betonTua, { sisi: 12 }); k.batang([0, 0, 0], [0, 2.55, 0], .03, W.kayuTua, { sisi: 6 }); k.bentuk(BENTUK.limas(8), 0, 2.5, 0, 1.5, .55, 1.5, warna, { corak: C.kain }); k.tabung(0, 2.14, 0, 1.5, .1, warna, { sisi: 8, garis: false, corak: C.kain }); k.tabung(0, .7, 0, .46, .05, 0x8a5a3a, { sisi: 14, corak: C.kayu });

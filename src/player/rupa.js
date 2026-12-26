@@ -17,8 +17,8 @@ export const PILIHAN = {
   tinggi: ['Pendek', 'Sedang', 'Tinggi'],
   rambutL: ['Tekstur', 'Poni', 'Ikal', 'Cepak', 'Sisir samping'],
   rambutP: ['Segi empat', 'Pasmina', 'Bergo'],
-  bajuL: ['Kemeja', 'Koko', 'Jaket', 'Kaus'],
-  bajuP: ['Tunik', 'Gamis', 'Kardigan'],
+  bajuL: ['Kemeja', 'Koko', 'Jaket', 'Kaus', 'Batik'],
+  bajuP: ['Tunik', 'Gamis', 'Kardigan', 'Batik'],
 };
 export const LATAR = [
   { id: 'hemat', nama: 'Dana terbatas', isi: 'Uang saku pas-pasan, tetapi terbiasa hidup hemat.', uang: 1500 },
@@ -28,7 +28,7 @@ export const LATAR = [
   { id: 'organisasi', nama: 'Aktif berorganisasi', isi: 'Mudah akrab dan terbiasa mengurus acara.', uang: 2000 },
 ];
 export const RUPA_AWAL = {
-  L: { jk: 'L', wajah: 0, mata: 0, alis: 0, hidung: 0, mulut: 0, iris: 3, kulit: 1, badan: 1, tinggi: 1, rambut: 0, warnaRambut: 0, baju: 0, warnaBaju: 0, warnaBawah: 1, kacamata: false, peci: false, tas: true },
+  L: { jk: 'L', wajah: 0, mata: 0, alis: 0, hidung: 0, mulut: 0, iris: 3, kulit: 1, badan: 1, tinggi: 1, rambut: 0, warnaRambut: 0, baju: 4, warnaBaju: 9, warnaBawah: 1, kacamata: false, peci: true, tas: true },
   P: { jk: 'P', wajah: 0, mata: 1, alis: 2, hidung: 1, mulut: 1, iris: 1, kulit: 0, badan: 0, tinggi: 0, rambut: 0, warnaRambut: 8, baju: 0, warnaBaju: 2, warnaBawah: 0, kacamata: false, peci: false, tas: true },
 };
 const bulat = (v, n, asal) => (Number.isInteger(v) && v >= 0 && v < n ? v : asal);

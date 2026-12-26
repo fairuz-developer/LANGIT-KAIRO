@@ -5,9 +5,9 @@ import { lukisCorak } from './corak.js';
 
 // segar = bayangan dihitung ulang tiap berapa gambar (di mutu Rendah, bayangan gedung cukup sesekali)
 export const MUTU = {
-  rendah: { nama: 'Rendah', titik: 1, bayangan: 1024, jangkau: 34, segar: 12, jarakKecil: 50, pandang: 210, rinci: 0, orang: 9, daun: 90 },
-  sedang: { nama: 'Sedang', titik: 1.4, bayangan: 1536, jangkau: 42, segar: 2, jarakKecil: 75, pandang: 300, rinci: 1, orang: 16, daun: 260 },
-  tinggi: { nama: 'Tinggi', titik: 2, bayangan: 2048, jangkau: 56, segar: 1, jarakKecil: 120, pandang: 400, rinci: 1, orang: 26, daun: 520 },
+  rendah: { nama: 'Rendah', titik: 1, bayangan: 1024, jangkau: 34, segar: 12, jarakKecil: 50, pandang: 210, rinci: 0, orang: 9, daun: 360 },
+  sedang: { nama: 'Sedang', titik: 1.4, bayangan: 1536, jangkau: 42, segar: 2, jarakKecil: 75, pandang: 300, rinci: 1, orang: 16, daun: 1200 },
+  tinggi: { nama: 'Tinggi', titik: 2, bayangan: 2048, jangkau: 56, segar: 1, jarakKecil: 120, pandang: 400, rinci: 1, orang: 26, daun: 2400 },
 };
 export function tebakMutu() { const kecil = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 3; return matchMedia('(pointer: coarse)').matches ? (kecil ? 'rendah' : 'sedang') : kecil ? 'sedang' : 'tinggi'; }
 

@@ -35,7 +35,7 @@ vec3 permukaan(vec3 c, vec3 p, vec3 n, out vec3 tonjol, out float lampu, out flo
   if (j == 19.) { kilap = .55; return c; }
   vec2 t = tabel[int(j)]; if (t.x < 0. || j < .5) return c;
   vec4 s = texture(petaCorak, vec3(q * t.y, t.x)); float terang = s.r * 2.;
-  vec3 dua = j == 1. ? c * vec3(.70, .62, .54) : j == 2. ? vec3(.36, .29, .23) : j == 12. ? c * .30 : j == 13. ? vec3(.33, .25, .13) : j == 8. ? c * .42 : j == 17. ? c * .10 : j == 24. ? c * .62 : c * .46;
+  vec3 dua = j == 1. ? c * vec3(.70, .62, .54) : j == 2. ? vec3(.36, .29, .23) : j == 12. ? c * .56 : j == 13. ? vec3(.33, .25, .13) : j == 8. ? c * .42 : j == 17. ? c * .10 : j == 24. ? c * .62 : c * .46;
   c = mix(c * terang, dua, s.g * (j == 8. ? .8 : .9)); gelapUap = 1. - s.g * (j == 17. ? .8 : .25);
   if (rinci > .5) {
     tonjol = (sx * (s.b - .5) + sy * (s.a - .5)) * 2.; vec4 m = texture(petaCorak, vec3(q / 23., float(${LAPIS_MAKRO}))); c *= .80 + .40 * m.r;
@@ -74,15 +74,18 @@ export function bahanKota({ lokal = false } = {}) {
 export function bahanTokoh(muka, kain) {
   const m = new T.MeshLambertMaterial({ vertexColors: true, fog: false }), [a, b, c, d] = muka.userData.letak, v = h => (BIDANG.atas - h) / BIDANG.lebar, tepi = .003;
   // ekspresi.x: 0 mata terbuka, 1 setengah, 2 tertutup. ekspresi.y: 0 mulut tertutup, 1 setengah, 2 terbuka
-  const u = { petaMuka: { value: muka }, petaKain: { value: kain }, pitaMata: { value: new T.Vector4(v(PITA.mata[1]) + tepi, v(PITA.mata[0]) - tepi, a, b) }, pitaMulut: { value: new T.Vector4(v(PITA.mulut[1]) + tepi, v(PITA.mulut[0]) - tepi, c, d) }, ekspresi: { value: new T.Vector2() }, sakit: { value: 0 } };
-  m.userData = u.ekspresi.value; m.userData.sakit = u.sakit;
+  const u = { petaMuka: { value: muka }, petaKain: { value: kain }, pitaMata: { value: new T.Vector4(v(PITA.mata[1]) + tepi, v(PITA.mata[0]) - tepi, a, b) }, pitaMulut: { value: new T.Vector4(v(PITA.mulut[1]) + tepi, v(PITA.mulut[0]) - tepi, c, d) }, ekspresi: { value: new T.Vector2() }, sakit: { value: 0 }, batik: { value: 0 } };
+  m.userData = u.ekspresi.value; m.userData.sakit = u.sakit; m.userData.batik = u.batik;
   m.onBeforeCompile = s => {
     sematkan(s, { tokoh: true }); Object.assign(s.uniforms, u); // wajah dilukis per orang; lipatan kain dan helai rambut memakai satu gambar bersama
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvT; varying vec2 vUvT;').replace('#include <project_vertex>', '#include <project_vertex>\n vUvT = uvT;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUvT; uniform sampler2D petaMuka, petaKain; uniform vec4 pitaMata, pitaMulut; uniform vec2 ekspresi; uniform float sakit;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvT; varying vec2 vUvT; varying vec3 vAsal;').replace('#include <project_vertex>', '#include <project_vertex>\n vUvT = uvT; vAsal = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUvT; varying vec3 vAsal; uniform float batik; uniform sampler2D petaMuka, petaKain; uniform vec4 pitaMata, pitaMulut; uniform vec2 ekspresi; uniform float sakit;')
       .replace(/diffuseColor\.rgb = permukaan\([^;]*;/, `tonjol = vec3(0.); lampuJauh = 0.; kilap = 0.; celah = 1.; float jenis = floor(vSifat.y + .5);
       vec2 gx = dFdx(vUvT), gy = dFdy(vUvT); if (jenis == 20.) { vec2 u = vUvT; if (ekspresi.x > .5 && u.y > pitaMata.x && u.y < pitaMata.y) u += vec2(.5, ekspresi.x > 1.5 ? pitaMata.w : pitaMata.z); if (ekspresi.y > .5 && u.y > pitaMulut.x && u.y < pitaMulut.y) u += vec2(.5, ekspresi.y > 1.5 ? pitaMulut.w : pitaMulut.z); diffuseColor.rgb = textureGrad(petaMuka, u, gx, gy).rgb; }
-      else if (jenis > 20.5) { vec3 k = texture2D(petaKain, vUvT).rgb / .8; k = jenis > 21.5 ? k * k : mix(vec3(1.), k, .94); diffuseColor.rgb = diffuseColor.rgb * k + max(k - 1., 0.) * (jenis > 21.5 ? .035 : .045); } diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .12, .08), sakit * .6);`)
+      else if (jenis > 20.5) { if (batik > .5 && jenis < 21.5 && vAsal.y > .84 && vAsal.y < 1.5) { // motif kawung: kelopak berpotongan dengan titik di tengah
+        vec2 b = vec2(abs(vAsal.x) > .2 ? vAsal.z + vAsal.x * .4 : vAsal.x, vAsal.y) * 17., f = fract(b) - .5, g = fract(b + .5) - .5; float d = max(length(f) - .5, -(length(g) - .5)), e = max(length(g) - .5, -(length(f) - .5)), h = min(abs(d), abs(e)), lebar = fwidth(b.y) + .02; vec3 emas = vec3(.40, .25, .11), tua = diffuseColor.rgb * .22; diffuseColor.rgb *= .62;
+        diffuseColor.rgb = mix(diffuseColor.rgb, tua, smoothstep(.02, -.02, d)); diffuseColor.rgb = mix(diffuseColor.rgb, emas, smoothstep(.05 + lebar, .05, h) * .85); diffuseColor.rgb = mix(diffuseColor.rgb, emas, smoothstep(.1 + lebar, .1, length(f)) * .8); }
+        vec3 k = texture2D(petaKain, vUvT).rgb / .8; k = jenis > 21.5 ? k * k : mix(vec3(1.), k, .94); diffuseColor.rgb = diffuseColor.rgb * k + max(k - 1., 0.) * (jenis > 21.5 ? .035 : .045); } diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .12, .08), sakit * .6);`)
       // cahaya merambat sedikit ke sisi teduh, dan tepi badan menangkap cahaya langit
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     { vec3 Vw = normalize(vViewPosition); float tepi = pow(1. - abs(dot(Vw, normal)), 3.); reflectedLight.indirectDiffuse += diffuseColor.rgb * (mix(kabutWarna, warnaCahaya, .3) * tepi * .55); }`);
