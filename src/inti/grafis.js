@@ -3,9 +3,9 @@ import * as T from 'three';
 import { seragam } from './bahan.js';
 
 export const MUTU = {
-  rendah: { nama: 'Rendah', titik: 1, bayangan: 0, jangkau: 0, jarakGaris: 45, pandang: 200, rinci: 0, orang: 9 },
-  sedang: { nama: 'Sedang', titik: 1.5, bayangan: 1024, jangkau: 38, jarakGaris: 80, pandang: 320, rinci: 1, orang: 16 },
-  tinggi: { nama: 'Tinggi', titik: 2, bayangan: 2048, jangkau: 58, jarakGaris: 150, pandang: 440, rinci: 1, orang: 26 },
+  rendah: { nama: 'Rendah', titik: 1, bayangan: 0, jangkau: 0, jarakGaris: 45, jarakKecil: 42, pandang: 200, rinci: 0, orang: 9 },
+  sedang: { nama: 'Sedang', titik: 1.5, bayangan: 1024, jangkau: 38, jarakGaris: 80, jarakKecil: 75, pandang: 320, rinci: 1, orang: 16 },
+  tinggi: { nama: 'Tinggi', titik: 2, bayangan: 2048, jangkau: 58, jarakGaris: 150, jarakKecil: 130, pandang: 440, rinci: 1, orang: 26 },
 };
 export function tebakMutu() { const kecil = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 3; return matchMedia('(pointer: coarse)').matches ? (kecil ? 'rendah' : 'sedang') : kecil ? 'sedang' : 'tinggi'; }
 

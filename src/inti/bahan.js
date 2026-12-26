@@ -41,7 +41,7 @@ vec3 beriCorak(vec3 c, out float lampu){
   if (j == 7.) return c + vec3(.20,.26,.30) * (.35 * smoothstep(.45, .55, fract((q.x * .8 + q.y) * .23)) + .2) * (1. - malam * .8);
   if (j == 8.) return c * (.90 + .16 * derauT(q * .35) + .07 * derauT(q * 7.)) * (1. - .12 * smoothstep(.70, .74, derauT(q * vec2(.11, .16) + 4.)));
   if (j == 11.) return c * (.88 + .16 * derauT(q * .22) + .08 * derauT(q * 1.8) + .05 * derauT(q * 11.));
-  if (j == 12.) return c * (.80 + .42 * smoothstep(.42, .58, derauT(q * 3.4)));
+  if (j == 12.) { float d = derauT(q * 7.) * .6 + derauT(q * 17.) * .4; return c * (.74 + .34 * smoothstep(.36, .62, d) + .16 * smoothstep(.0, .8, vArahDunia.y)); }
   if (j == 13.) return c * (.86 + .22 * derauT(q * .8) + .10 * derauT(vec2(q.x * 14., q.y * 5.)));
   return c;
 }`;
@@ -55,11 +55,11 @@ function sematkan(s, tokoh) {
   if (tokoh) s.vertexShader = s.vertexShader.replace('#include <shadowmap_vertex>', T.ShaderChunk.shadowmap_vertex.replace(/shadowWorldPosition = worldPosition \+ vec4\( shadowWorldNormal \* directionalLightShadows\[ i \]\.shadowNormalBias, 0 \);/, 'shadowWorldPosition = vec4((modelMatrix * vec4(0., 1.1, 0., 1.)).xyz + arahCahaya * 1.6, 1.);'));
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', '#include <common>\n' + GLSL_CORAK)
-    .replace('#include <color_fragment>', '#include <color_fragment>\n float lampuJauh; diffuseColor.rgb = beriCorak(diffuseColor.rgb, lampuJauh);')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n float lampuJauh; diffuseColor.rgb = beriCorak(diffuseColor.rgb, lampuJauh); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .86);')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += (mix(diffuseColor.rgb, vec3(1., .72, .36), .6) * vSifat.x + vec3(1., .70, .34) * lampuJauh * .8) * malam;');
   if (tokoh) { // wajah dilukis per orang; lipatan kain dan helai rambut memakai satu gambar bersama
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvT; varying vec2 vUvT;').replace('#include <project_vertex>', '#include <project_vertex>\n vUvT = uvT;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUvT; uniform sampler2D petaMuka, petaKain; uniform vec4 pitaMata, pitaMulut; uniform vec2 ekspresi;').replace('diffuseColor.rgb = beriCorak(diffuseColor.rgb, lampuJauh);', `lampuJauh = 0.; float jenis = floor(vSifat.y + .5);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUvT; uniform sampler2D petaMuka, petaKain; uniform vec4 pitaMata, pitaMulut; uniform vec2 ekspresi;').replace('diffuseColor.rgb = beriCorak(diffuseColor.rgb, lampuJauh); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .86);', `lampuJauh = 0.; float jenis = floor(vSifat.y + .5);
       if (jenis == 20.) { vec2 u = vUvT; if (ekspresi.x > .5 && u.y > pitaMata.x && u.y < pitaMata.y) u += vec2(.5, ekspresi.x > 1.5 ? pitaMata.w : pitaMata.z); if (ekspresi.y > .5 && u.y > pitaMulut.x && u.y < pitaMulut.y) u += vec2(.5, ekspresi.y > 1.5 ? pitaMulut.w : pitaMulut.z); diffuseColor.rgb = texture2D(petaMuka, u).rgb; }
       else if (jenis > 20.5) { vec3 k = texture2D(petaKain, vUvT).rgb / .8; k = jenis > 21.5 ? k * k : mix(vec3(1.), k, .94); diffuseColor.rgb = diffuseColor.rgb * k + max(k - 1., 0.) * (jenis > 21.5 ? .035 : .045); }`);
   }

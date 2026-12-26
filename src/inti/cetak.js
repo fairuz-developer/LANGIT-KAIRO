@@ -25,6 +25,11 @@ export const BENTUK = {
   }),
   // atap mobil: alas w1 x d1, atas w2 x d2, tinggi h (ukuran asli, dasar di y = 0)
   trapesium: (w1, d1, w2, d2, h) => ambil(`tra${w1}_${d1}_${w2}_${d2}_${h}`, () => { const g = new T.BoxGeometry(1, 1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getY(i) > 0; p.setXYZ(i, p.getX(i) * (a ? w2 : w1), a ? h : 0, p.getZ(i) * (a ? d2 : d1)); } g.computeVertexNormals(); return g; }),
+  // badan yang mengikuti penampang: lorong = berjajar di sumbu z [z, y bawah, tinggi, lebar]; tumpuk = bersusun ke atas [y, lebar, panjang, z]
+  lorong: (nama, isi) => ambil('lor' + nama, () => susun(isi.map(([z, y, h, w]) => cincin(16, 5).map(([a, b]) => [a * w / 2, y + h / 2 + b * h / 2, z])), 1)),
+  tumpuk: (nama, isi) => ambil('tum' + nama, () => susun(isi.map(([y, w, d, z]) => cincin(16, 6).map(([a, b]) => [a * w / 2, y, z - b * d / 2])), 1)),
+  // serumpun daun yang menghadap ke atas (+y), untuk menutupi tajuk pohon
+  rumpun: () => ambil('rumpun', () => { const p = [], n = []; for (const [x, z, a, l] of [[0, 0, .2, .5], [.55, .2, -.3, .42], [-.5, .3, .5, .44], [.15, -.6, 0, .4], [-.35, -.45, .7, .36], [.3, .7, -.5, .38]]) { const c = Math.cos(a) * l, s = Math.sin(a) * l, w = .42, A = [x - s, -.04, z - c], B = [x + c * w, .07, z - s * w], C = [x + s, .02, z + c], D = [x - c * w, .07, z + s * w]; p.push(...A, ...D, ...C, ...A, ...C, ...B); for (let q = 0; q < 6; q++) n.push(0, 1, 0); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); return g; }),
   tabung: (sisi = 10, atas = 1) => ambil(`tab${sisi}_${atas}`, () => new T.CylinderGeometry(atas, 1, 1, sisi)),
   bola: (sisi = 10) => ambil('bola' + sisi, () => new T.SphereGeometry(1, sisi, Math.max(4, sisi >> 1) + 1)),
   kubah: (sisi = 14) => ambil('kubah' + sisi, () => { // kubah runcing khas Kairo
@@ -41,6 +46,12 @@ export const BENTUK = {
     const g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 7 }); g.translate(0, 0, -d / 2); return g;
   }),
 };
+function cincin(n, e) { return Array.from({ length: n }, (_, i) => { const a = (i + .5) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = (Math.abs(c) ** e + Math.abs(s) ** e) ** (-1 / e); return [c * k, s * k]; }); }
+function susun(baris) { // kulit yang membungkus deretan cincin, kedua ujungnya tertutup
+  const n = baris[0].length, p = baris.flat(2), i = [], m = baris.length; for (let b = 0; b < m - 1; b++) for (let k = 0; k < n; k++) { const a = b * n + k, c = b * n + (k + 1) % n; i.push(a, c, a + n, c, c + n, a + n); }
+  for (const b of [0, m - 1]) { const q = p.length / 3, s = [0, 1, 2].map(x => baris[b].reduce((t, v) => t + v[x], 0) / n); p.push(...s); for (let k = 0; k < n; k++) { const a = b * n + k, c = b * n + (k + 1) % n; b ? i.push(a, c, q) : i.push(c, a, q); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(i); g.computeVertexNormals(); return g;
+}
 function gabung(a, b) { // dua sisi: luar dan dalam
   const g = new T.BufferGeometry(), n = a.attributes.position.count;
   for (const k of ['position', 'normal']) g.setAttribute(k, new T.Float32BufferAttribute([...a.attributes[k].array, ...b.attributes[k].array], 3));
@@ -48,11 +59,14 @@ function gabung(a, b) { // dua sisi: luar dan dalam
 }
 function tengah(g) { g.translate(0, 0, -.5); return g; }
 
+// Benda tipis atau kecil (jeruji, tali, daun) tidak terlihat dari jauh, jadi dipisah supaya bisa disembunyikan.
+function mungil(g, m) { if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(_v); const e = m.elements, u = [_v.x * Math.hypot(e[0], e[1], e[2]), _v.y * Math.hypot(e[4], e[5], e[6]), _v.z * Math.hypot(e[8], e[9], e[10])].sort((a, b) => a - b); return u[1] < .45; }
+
 export class Cetak {
-  constructor() { this.p = []; this.n = []; this.w = []; this.s = []; this.i = []; this.gp = []; this.ga = []; this.gi = []; }
+  constructor() { this.p = []; this.n = []; this.w = []; this.s = []; this.i = []; this.ik = []; this.gp = []; this.ga = []; this.gi = []; }
 
   // Menambah satu bentuk. garis = ikut diberi garis tepi, nyala = terang di malam hari, corak = nomor corak permukaan.
-  tambah(g, matriks, warna, { garis = true, nyala = 0, corak = 0 } = {}) {
+  tambah(g, matriks, warna, { garis = true, nyala = 0, corak = 0, kecil = !garis && mungil(g, matriks) } = {}) {
     const p = g.attributes.position, n = g.attributes.normal, idx = g.index, a0 = this.p.length / 3; _n.getNormalMatrix(matriks); _w.set(warna);
     const { kel, wakil } = kelompok(g), g0 = this.gp.length / 3, arah = garis ? wakil.map(() => []) : null;
     for (let k = 0; k < p.count; k++) {
@@ -62,7 +76,7 @@ export class Cetak {
       if (garis) { const d = arah[kel[k]]; if (!d.some(q => q[0] * _v.x + q[1] * _v.y + q[2] * _v.z > .94)) d.push([_v.x, _v.y, _v.z]); }
     }
     const m = idx ? idx.count : p.count, balik = matriks.determinant() < 0;
-    for (let k = 0; k < m; k += 3) { let a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c = idx ? idx.getX(k + 2) : k + 2; if (balik) [b, c] = [c, b]; this.i.push(a0 + a, a0 + b, a0 + c); if (garis) this.gi.push(g0 + kel[a], g0 + kel[b], g0 + kel[c]); }
+    for (let k = 0; k < m; k += 3) { let a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c = idx ? idx.getX(k + 2) : k + 2; if (balik) [b, c] = [c, b]; (kecil ? this.ik : this.i).push(a0 + a, a0 + b, a0 + c); if (garis) this.gi.push(g0 + kel[a], g0 + kel[b], g0 + kel[c]); }
     if (garis) wakil.forEach((v, k) => {
       _v.fromBufferAttribute(p, v).applyMatrix4(matriks); this.gp.push(_v.x, _v.y, _v.z);
       let x = 0, y = 0, z = 0; for (const q of arah[k]) { x += q[0]; y += q[1]; z += q[2]; } const l = Math.hypot(x, y, z) || 1, s = Math.min(l, 1.75) / l; this.ga.push(x * s, y * s, z * s);
@@ -78,6 +92,7 @@ export class Cetak {
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Int8BufferAttribute(new Int8Array(this.n.map(v => Math.round(v * 127))), 3, true));
     g.setAttribute('color', new T.Uint8BufferAttribute(new Uint8Array(this.w.map(v => Math.round(Math.min(1, v) * 255))), 3, true)); g.setAttribute('sifat', new T.Float32BufferAttribute(this.s, 2)); g.setIndex(this.i);
     hasil.push(new T.Mesh(g, bahan));
+    if (this.ik.length) { const q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(this.ik); hasil[0].userData.kecil = new T.Mesh(q, bahan); } // jeruji, daun, jemuran: hanya digambar kalau dekat
     if (garis && this.gp.length) { const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(this.gp, 3)); h.setAttribute('arah', new T.Float32BufferAttribute(this.ga, 3)); h.setIndex(this.gi); hasil.push(new T.Mesh(h, garis)); }
     return hasil;
   }
@@ -87,7 +102,7 @@ export class Cetak {
 export class Kuas {
   constructor(cetak, x = 0, y = 0, z = 0, putar = 0) { this.cetak = cetak; this.dasar = new T.Matrix4().makeRotationY(putar).setPosition(x, y, z); }
   bentuk(g, x, y, z, sx, sy, sz, warna, op = {}) {
-    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(op.rx || 0, op.ry || 0, op.rz || 0)), _s.set(sx, sy, sz)).premultiply(this.dasar);
+    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(op.rx || 0, op.ry || 0, op.rz || 0, op.urut ? 'YXZ' : 'XYZ')), _s.set(sx, sy, sz)).premultiply(this.dasar);
     this.cetak.tambah(g, _m, warna, op); return this;
   }
   // Lembaran tegak menghadap +z (atau diputar ry), jauh lebih hemat daripada kotak
