@@ -2,6 +2,21 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Harus paling awal, dan ditulis dengan gaya lama supaya tetap jalan di browser yang tidak bisa membaca berkas game.
+    // Berkas yang gagal terunduh (internet putus, atau halaman lama masih terbuka saat versi baru dipasang) dicoba lagi sampai tiga kali.
+    (function () {
+      var gagal = false;
+      function tulis(isi, kode) { var e = document.getElementById('awal'); if (!e || window.cairoSiap) return; e.innerHTML = '<b style="font-size:2rem;color:#f4bc52">Cairo Life</b><span style="max-width:24rem"></span><small style="margin-top:1rem;opacity:.7;max-width:24rem"></small>'; e.children[1].textContent = isi; e.children[2].textContent = kode || ''; }
+      function ulang() { try { var n = +sessionStorage.getItem('cairo-ulang') || 0; if (n >= 3) return false; sessionStorage.setItem('cairo-ulang', n + 1); setTimeout(function () { location.reload(); }, 1500 + n * 2500); return true; } catch (e) { return false; } }
+      window.addEventListener('error', function (x) {
+        var t = x.target, berkas = t && t !== window && (t.tagName === 'SCRIPT' || t.tagName === 'LINK'); if (t && t !== window && !berkas) return; if (gagal || (window.cairoSiap && !berkas)) return; gagal = window.cairoGagal = true;
+        if (berkas && ulang()) { tulis('Unduhannya terputus. Mencoba lagi…'); return; }
+        tulis(berkas ? 'Berkas game tidak terunduh. Periksa internetmu, lalu muat ulang halaman ini.' : 'Game belum bisa dibuka di browser ini. Muat ulang halaman, atau coba Chrome, Firefox, atau Safari versi terbaru.', berkas ? 'Berkas tidak terunduh' : x.message);
+      }, true);
+      setTimeout(function () { if (!gagal) tulis('Masih mengunduh kota. Kalau tidak kunjung terbuka, periksa internetmu lalu muat ulang halaman.'); }, 15000);
+    })();
+  </script>
   <title>Cairo Life</title>
   <meta name="description" content="Cairo Life: simulasi kehidupan mahasiswa Indonesia di Mesir, dalam dunia terbuka 3D. Untuk HP dan komputer.">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -11,15 +26,6 @@
 <body>
   <canvas id="layar" tabindex="0" aria-label="Dunia permainan Cairo Life"></canvas>
   <div id="ui"><div id="awal" role="status" style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;background:#0f1813;color:#f6eed8;font-family:sans-serif;line-height:1.5"><b style="font-size:2.4rem;color:#f4bc52">Cairo Life</b><span>Menyiapkan kota…</span></div></div>
-  <script>
-    // Ditulis dengan gaya lama supaya tetap jalan di browser yang tidak bisa membaca berkas game
-    (function () {
-      function tulis(isi, kode) { var e = document.getElementById('awal'); if (!e || window.cairoSiap) return; e.innerHTML = '<b style="font-size:2rem;color:#f4bc52">Cairo Life</b><span style="max-width:24rem"></span><small style="margin-top:1rem;opacity:.7;max-width:24rem"></small>'; e.children[1].textContent = isi; e.children[2].textContent = kode || ''; }
-      var gagal = false;
-      window.addEventListener('error', function (x) { var t = x.target; if (t && t !== window && t.tagName !== 'SCRIPT') return; gagal = true; tulis('Game belum bisa dibuka di browser ini. Muat ulang halaman, atau coba Chrome, Firefox, atau Safari versi terbaru.', x.message || 'Berkas game tidak terunduh'); }, true);
-      setTimeout(function () { if (!gagal) tulis('Masih mengunduh kota. Kalau tidak kunjung terbuka, periksa internetmu lalu muat ulang halaman.'); }, 15000);
-    })();
-  </script>
   <noscript>Game ini memerlukan JavaScript dan WebGL 2.</noscript>
   <script type="module" src="/src/main.js"></script>
 </body>
