@@ -1,4 +1,3 @@
 node_modules/
-__pycache__/
-tools/hasil/
-tools/aset/raw/
+dist/
+.DS_Store
