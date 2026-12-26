@@ -11,6 +11,7 @@ import { hargaKini } from '../toko/toko.js';
 import { ikon, wajahHati } from './ikon.js';
 import { Lapis } from './lapis.js';
 import { beranda, HALAMAN } from './ponsel.js';
+import { gantiPenuh, layarSentuh } from '../inti/mendatar.js';
 
 
 export class UI {
@@ -32,6 +33,7 @@ export class UI {
       <section id="bicara" hidden aria-live="polite"></section><aside id="perkara" hidden aria-live="polite"></aside>
       <main id="judul" hidden></main><div id="buat" hidden></div><div id="panel" hidden></div>
       <div id="gelap" hidden><p></p></div>
+      <div id="putar" role="dialog" aria-label="Putar HP" hidden><i>${ikon('putar')}</i><b>Putar HP-mu ke samping</b><span></span><div><button id="putarkan" class="utama">Putarkan layar</button><button id="tegakSaja" class="kedua">Main tegak saja</button></div></div>
       <div id="muat"><b>Cairo Life</b><span>Menyiapkan kota…</span></div>`;
     this.$ = id => akar.querySelector('#' + id); this.akar = akar; this.tulisan = {}; this.sentuh = false; this.lapis = new Lapis(this.$('lapis'));
   }
@@ -59,7 +61,7 @@ export class UI {
     const k = a ? a.tombol + a.label : ''; if (this.tulisan.ajakan === k) return; this.tulisan.ajakan = k; const e = this.$('ajakan'), b = this.$('tAksi'); e.hidden = !a || this.sentuh; b.hidden = !a || !this.sentuh; if (a) { e.lastElementChild.textContent = `Tekan E untuk ${a.label}`; b.textContent = a.tombol; }
   }
   tenaga(nilai, lelah) { const e = this.$('tenaga'), v = Math.round(nilai); if (this.tulisan.t === v + lelah) return; this.tulisan.t = v + lelah; e.classList.toggle('ada', v < 100); e.classList.toggle('lelah', lelah); e.setAttribute('aria-valuenow', v); e.querySelector('u').style.transform = `scaleX(${v / 100})`; }
-  dompet(uang, kenyang) { this.teks('uang', tulisLE(uang)); const v = Math.round(kenyang); if (this.tulisan.k === v) return; this.tulisan.k = v; const e = this.$('kenyang'); e.setAttribute('aria-valuenow', v); e.classList.toggle('kurang', v < 20); e.querySelector('u').style.height = v + '%'; }
+  dompet(uang, kenyang) { this.teks('uang', tulisLE(uang)); const v = Math.round(kenyang); if (this.tulisan.k === v) return; this.tulisan.k = v; const e = this.$('kenyang'); e.setAttribute('aria-valuenow', v); e.classList.toggle('kurang', v < 20); this.$('bukaTas').classList.toggle('kurang', v < 20); e.querySelector('u').style.height = v + '%'; }
   // k = Kemajuan: muka, level, nyawa, dan EXP
   diri(k, hati) { this.teks('level', String(k.level)); if (this.tulisan.hati !== hati) { this.tulisan.hati = hati; this.$('muka').firstChild.innerHTML = wajahHati(hati); this.$('muka').title = k.suasana.nama; } for (const [id, n, m] of [['nyawa', k.nyawa, k.maksNyawa], ['exp', k.exp, k.perlu]]) { const v = Math.round(n); if (this.tulisan[id] === v + '/' + m) continue; this.tulisan[id] = v + '/' + m; const e = this.$(id); e.setAttribute('aria-valuenow', v); e.setAttribute('aria-valuemax', m); e.firstChild.style.transform = `scaleX(${v / m})`; if (id === 'nyawa') e.classList.toggle('kurang', v / m < .35); } }
   bos(nama, isi) { const e = this.$('bos'); e.hidden = !nama; if (!nama) return; e.firstChild.textContent = nama; e.querySelector('u').style.transform = `scaleX(${isi})`; }
@@ -109,8 +111,8 @@ export class UI {
   }
 
   // ---------- panel: bacaan, peta, dan menu ----------
-  #panel(judul, isi, tutup, kelas = '', tombol = 'Tutup') { const e = this.$('panel'); e.hidden = false; e.innerHTML = `<div class="kertas ${kelas}" role="dialog" aria-label="${aman(judul)}"><header><h2>${aman(judul)}</h2><button type="button" id="tutupPanel" class="utama">${tombol}</button></header><div class="isi">${isi}</div></div>`; this.saatTutup = tutup; this.$('tutupPanel').onclick = () => this.tutupPanel(); this.$('tutupPanel').focus({ focusVisible: false }); return e; }
-  tutupPanel() { const e = this.$('panel'); if (e.hidden) return; e.hidden = true; e.innerHTML = ''; const f = this.saatTutup; this.saatTutup = null; f?.(); }
+  #panel(judul, isi, tutup, kelas = '', tombol = 'Tutup') { const e = this.$('panel'); e.hidden = false; e.className = kelas.includes('samping') ? 'disamping' : ''; document.body.classList.add('adaPanel'); if (isi.includes('class="tab"')) kelas += ' bertab'; e.innerHTML = `<div class="kertas ${kelas}" role="dialog" aria-label="${aman(judul)}"><header><h2>${aman(judul)}</h2><button type="button" id="tutupPanel" class="utama">${tombol}</button></header><div class="isi">${isi}</div></div>`; this.saatTutup = tutup; this.$('tutupPanel').onclick = () => this.tutupPanel(); this.$('tutupPanel').focus({ focusVisible: false }); return e; }
+  tutupPanel() { const e = this.$('panel'); if (e.hidden) return; e.hidden = true; e.innerHTML = ''; document.body.classList.remove('adaPanel'); const f = this.saatTutup; this.saatTutup = null; f?.(); }
   get panelTerbuka() { return !this.$('panel').hidden; }
   baca(b, tutup) { this.#panel(b.judul, `${b.harga ? `<table>${b.harga.map(([n, h]) => `<tr><td>${n}</td><td>${h} LE</td></tr>`).join('')}</table>` : ''}${b.isi.map(p => `<p>${aman(p)}</p>`).join('')}`, tutup, 'kecil'); }
   // Toko: daftar barang dengan harga di tombolnya. beli(id) mengembalikan { ok, pesan }
@@ -137,6 +139,7 @@ export class UI {
       <h3>Tampilan</h3><div class="baris"><span>Ukuran teks</span>${pilihan('teks', [[.9, 'Kecil'], [1, 'Biasa'], [1.2, 'Besar'], [1.4, 'Jumbo']], a.teks)}</div>
       <label class="baris"><span>Kontras tinggi<small>Teks putih di atas hitam pekat</small></span><input type="checkbox" name="kontras" ${a.kontras ? 'checked' : ''}></label>
       <label class="baris"><span>Tulisan bunyi<small>Kata seperti “tap” saat melangkah</small></span><input type="checkbox" name="kata" ${a.kata ? 'checked' : ''}></label>
+      ${layarSentuh() ? `<label class="baris"><span>Mendatar otomatis<small>Layar HP diputar saat permainan dimulai</small></span><input type="checkbox" name="mendatar" ${a.mendatar ? 'checked' : ''}></label>` : ''}
       <h3>Kamera</h3><label class="baris"><span>Kepekaan</span><input type="range" name="peka" min="0.3" max="2.5" step="0.1" value="${a.peka}"></label>
       <label class="baris"><span>Balik arah atas-bawah</span><input type="checkbox" name="balikY" ${a.balikY ? 'checked' : ''}></label>
       <label class="baris"><span>Kamera ikut berputar<small>Di layar sentuh, kamera pelan-pelan kembali ke belakang tokoh</small></span><input type="checkbox" name="kameraIkut" ${a.kameraIkut ? 'checked' : ''}></label>
@@ -148,7 +151,9 @@ export class UI {
       const isiTas = kabar => { const t = e.querySelector('[data-isi=tas]'); t.innerHTML = halamanTas(hidup); if (kabar) t.querySelector('.kabar').textContent = kabar; t.querySelectorAll('[data-pakai]').forEach(b => (b.onclick = () => { isiTas(pakai(b.dataset.pakai).pesan); (e.querySelector(`[data-pakai="${b.dataset.pakai}"]`) || this.$('tutupPanel')).focus({ focusVisible: false }); })); };
       isiTas(); e.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => buka(b.dataset.tab))); buka(tab);
     } e.querySelectorAll('[data-jam]').forEach(b => (b.onclick = () => { waktu(+b.dataset.jam); this.tutupPanel(); }));
-    if (!dariJudul) this.$('keJudul').onclick = () => { this.saatTutup = null; this.tutupPanel(); keJudul(); }; this.$('layarPenuh').onclick = () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.().catch(() => this.pesan('Browser ini tidak mengizinkan layar penuh.')); };
+    if (!dariJudul) this.$('keJudul').onclick = () => { this.saatTutup = null; this.tutupPanel(); keJudul(); }; this.$('layarPenuh').onclick = async () => { if (!await gantiPenuh()) this.pesan('Browser ini tidak mengizinkan layar penuh.'); };
   }
-  gagal(judul, isi) { const m = this.$('muat'); m.hidden = false; m.innerHTML = `<b>${aman(judul)}</b><span>${aman(isi)}</span>`; }
+  gagal(judul, isi, kode = '') { const m = this.$('muat'); m.hidden = false; m.innerHTML = `<b>${aman(judul)}</b><span>${aman(isi)}</span>${kode ? `<button class="utama">Muat ulang</button><small>${aman(kode)}</small>` : ''}`; if (kode) m.querySelector('button').onclick = () => location.reload(); }
+  // Di HP yang masih tegak: minta diputar. bisa = browsernya bisa memutarkan sendiri
+  mintaPutar(ya, bisa) { const e = this.$('putar'); e.hidden = !ya; if (!ya) return; e.querySelector('span').textContent = bisa ? 'Game ini dimainkan mendatar.' : 'Game ini dimainkan mendatar. Kalau layarnya tidak ikut berputar, matikan dulu kunci putar layar di HP-mu.'; this.$('putarkan').hidden = !bisa; }
 }

@@ -1,4 +1,5 @@
 // Titik mulai: menyiapkan semua bagian lalu menjalankan putaran permainan.
+import './inti/tambalan.js';
 import * as T from 'three';
 import { Grafis, tebakMutu } from './inti/grafis.js';
 import { Masukan } from './inti/masukan.js';
@@ -30,6 +31,8 @@ import { MATA_KULIAH } from './kuliah/mataKuliah.js';
 import { KURSI_PEMAIN, KURSI_TEMAN, RUANG, RuangKelas, TEMPAT_DOSEN } from './kuliah/ruangKelas.js';
 import { jalankanKelas } from './kuliah/sesiKelas.js';
 import { Suara } from './audio/suara.js';
+import { bisaMemutar, keluarPenuh, layarSentuh, mendatarkan, tegak } from './inti/mendatar.js';
+import { sebabGagal } from './inti/periksa.js';
 import { Petualangan, TEMPAT_KALAH } from './urusan/petualangan.js';
 import { jalankanPerkara } from './urusan/adegan.js';
 import { JURUSAN, KEKUATAN } from './kemajuan/kemajuan.js';
@@ -43,11 +46,11 @@ const kanvas = document.getElementById('layar'), ui = new UI(document.getElement
 let data = muat();
 
 async function mulai() {
-  ui.terapkan(data.atur); await Promise.allSettled(['700 20px Cairo', '400 20px Lalezar'].flatMap(f => [document.fonts.load(f, 'A'), document.fonts.load(f, 'ع')])); // huruf papan toko
+  ui.terapkan(data.atur); await Promise.race([Promise.allSettled(['700 20px Cairo', '400 20px Lalezar'].flatMap(f => [document.fonts.load(f, 'A'), document.fonts.load(f, 'ع')])), new Promise(r => setTimeout(r, 3000))]); // huruf papan toko; kalau internetnya lambat, game tetap dibuka
   const grafis = new Grafis(kanvas), adegan = grafis.adegan, dunia = buatDunia(adegan), { langit, padat, bangku } = dunia;
   const waktu = new Waktu(), pemain = new Pemain(padat), kamera = new Kamera(padat), masukan = new Masukan(kanvas, ui.$('sentuh')), jalur = new Jalur(padat), warga = new KumpulanWarga(jalur, padat), tampilWarga = new TampilWarga(adegan, warga, padat), lalu = new LaluLintas(), tampilLalu = new TampilKendaraan(adegan, lalu.mobil), angkutan = new Angkutan(lalu), tampilSepeda = new TampilSepeda(adegan), interaksi = new Interaksi(warga, bangku), ruang = new RuangKelas(adegan);
   const game = { grafis, dunia, waktu, pemain, kamera, masukan, warga, lalu, angkutan, interaksi, ui, keadaan: 'judul', manual: false, get data() { return data; }, get kehidupan() { return kehidupan; } }; ui.aturPeta(dunia.gedung);
-  let tokoh = null, mutu = data.atur.mutu || tebakMutu(), pengantar = new Pengantar(), kenal = {}, lawan = null, baruBicara = false, fokus = 'badan', putarTokoh = 0, detikSimpan = 0, detikPeta = 0, detikHidup = 0, jamLalu = 0, ingatKuliah = 0, wilayah = '', kehidupan = null, tempatPulang = null, dosen = null, kendara = null, naik = null, diam = 0, hitungLompat = 0, diUdara = 0; // kendara = sepeda yang sedang dinaiki, naik = perjalanan mikrobus atau taksi
+  let tokoh = null, mutu = data.atur.mutu || tebakMutu(grafis.kartu), pengantar = new Pengantar(), kenal = {}, lawan = null, baruBicara = false, fokus = 'badan', putarTokoh = 0, detikSimpan = 0, detikPeta = 0, detikHidup = 0, jamLalu = 0, ingatKuliah = 0, wilayah = '', kehidupan = null, tempatPulang = null, dosen = null, kendara = null, naik = null, diam = 0, hitungLompat = 0, diUdara = 0; // kendara = sepeda yang sedang dinaiki, naik = perjalanan mikrobus atau taksi
 
   // bayangan bulat di bawah kaki, selalu ada supaya tempat mendarat jelas
   const bayang = new T.Mesh(new T.CircleGeometry(.34, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x1c2430, transparent: true, opacity: .17, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); adegan.add(bayang);
@@ -68,15 +71,18 @@ async function mulai() {
   const catat = () => { if (kendara) Object.assign(kehidupan.sepeda, { x: kendara.x, z: kendara.z, arah: Math.atan2(Math.sin(kendara.arah), Math.cos(kendara.arah)) }); const { x, z, arah } = tempatPulang || pemain; if (data.main) Object.assign(data.main, { hari: waktu.hari, jam: waktu.jam, x, z, arah, kenal, tugas: [...pengantar.selesai], ...kehidupan?.data() }); return simpan(data); }; game.catat = catat;
 
   // ---------- perpindahan layar ----------
-  const keJudul = () => { if (!['judul', 'buat'].includes(game.keadaan) && kehidupan) catat(); game.keadaan = 'judul'; masukan.hidup(false); pemain.duduk = null; if (kendara) kendara = game.kendara = null; petualangan.reset(); petualangan.maju = null; ui.lapis.bersih(); ui.bos(null); angkutan.lepas(); waktu.jalan = false; waktu.jam = 16.3; warga.tempatkan(16.3); pemain.taruh(-20, 150); ui.layarJudul(data, { lanjut: () => main(false), baru: buat, atur: () => ui.menu(data, mutu, { ubah, dariJudul: true, lanjut: () => {} }) }); };
+  const keJudul = () => { if (!['judul', 'buat'].includes(game.keadaan) && kehidupan) { catat(); if (layarSentuh()) keluarPenuh(); } game.keadaan = 'judul'; masukan.hidup(false); pemain.duduk = null; if (kendara) kendara = game.kendara = null; petualangan.reset(); petualangan.maju = null; ui.lapis.bersih(); ui.bos(null); angkutan.lepas(); waktu.jalan = false; waktu.jam = 16.3; warga.tempatkan(16.3); pemain.taruh(-20, 150); ui.layarJudul(data, { lanjut: () => main(false), baru: buat, atur: () => ui.menu(data, mutu, { ubah, dariJudul: true, lanjut: () => {} }) }); };
   const buat = () => { game.keadaan = 'buat'; pemain.taruh(-44.4, 61.2); pemain.arah = 0; putarTokoh = 0; waktu.jam = 9; warga.tempatkan(9); ui.layarBuat({ rupa: data.rupa, nama: data.nama, latar: data.latar }, { ubah: pakai, fokus: f => { fokus = f; }, batal: keJudul, selesai: diri => { data = rapikan({ ...data, ...diri, main: { hari: 1, jam: 8 } }); main(true); } }); };
   const main = baru => {
     const m = data.main; pakai(kenakan(data.rupa, m.kemajuan?.pakaian)); kenal = m.kenal; pengantar = new Pengantar(m.tugas); waktu.hari = m.hari; waktu.jam = m.jam; waktu.jalan = true; kehidupan = new Kehidupan(m, data.latar); kehidupan.waktu = waktu; jamLalu = waktu.total; ingatKuliah = 0; warga.tempatkan(m.jam); if (m.x === null || m.z === null) { pemain.taruh(MULAI.x, MULAI.z); pemain.arah = MULAI.arah; } else { const p = { x: m.x, z: m.z }; padat.dorong(p, .34, .5, 1.7); pemain.taruh(p.x, p.z); pemain.arah = m.arah; }
-    petualangan.mulai(); kamera.jauh = 5.4; kamera.belakang(pemain); game.keadaan = 'main'; tampilTugas(); ui.mainkan(masukan.sentuh); masukan.hidup(true); kanvas.focus(); masukan.kunci(); catat(); if (baru) ui.pesan(`Selamat datang di Kairo, ${data.nama}.`, 4200);
+    if (data.atur.mendatar) mendatarkan(); saatMasuk = performance.now(); petualangan.mulai(); kamera.jauh = 5.4; kamera.belakang(pemain); game.keadaan = 'main'; tampilTugas(); ui.mainkan(masukan.sentuh); masukan.hidup(true); kanvas.focus(); masukan.kunci(); catat(); if (baru) ui.pesan(`Selamat datang di Kairo, ${data.nama}.`, 4200);
   };
+  // Di HP yang masih tegak, permainan menunggu sampai layarnya mendatar
+  let saatMasuk = 0, tungguPutar = false; const cekPutar = () => { const s = game.keadaan, ya = data.atur.mendatar && !['judul', 'buat'].includes(s) && performance.now() - saatMasuk > 1500 && tegak() && layarSentuh(); if (ya !== tungguPutar) { tungguPutar = ya; masukan.lepas(); ui.mintaPutar(ya, bisaMemutar()); } return ya; };
+  ui.$('putarkan').onclick = async () => { saatMasuk = performance.now(); if (!await mendatarkan()) saatMasuk = 0; }; ui.$('tegakSaja').onclick = () => { ubah('mendatar', false); ui.pesan('Bisa dinyalakan lagi di menu Jeda, bagian Pengaturan.', 4500); };
   const kembaliMain = () => { game.keadaan = 'main'; ui.sembunyikan(false); masukan.hidup(true); kanvas.focus(); masukan.kunci(); };
   const berhenti = k => { game.keadaan = k; masukan.hidup(false); ui.ajakan(null); };
-  const ubah = (k, v) => { data.atur[k] = v; simpan(data); if (k === 'mutu') aturMutu(v); else terapkan(); };
+  const ubah = (k, v) => { data.atur[k] = v; simpan(data); if (k === 'mutu') aturMutu(v); else terapkan(); if (k === 'mendatar') { if (v) { saatMasuk = performance.now(); mendatarkan(); } else keluarPenuh(); } };
   // Melompati waktu: rasa kenyang ikut turun, dan kuliah yang terlewat dicatat
   const lompatKe = j => { waktu.lompat(j); const lapar = kehidupan.kebutuhan.tunggu(waktu.total - jamLalu); jamLalu = waktu.total; warga.tempatkan(waktu.jam); berkala(); if (lapar) ui.pesan(lapar); };
   const jeda = tab => { if (game.keadaan !== 'main') return; berhenti('jeda'); catat(); ui.menu(data, mutu, { lanjut: kembaliMain, ubah, keJudul, hidup: kehidupan, tab: tab || ui.tabTerakhir, pakai: id => { const h = pakaiBarang(id, kehidupan); if (h.ok) petualangan.makan(); if (h.ok) bunyi(h.minum ? 'minum' : 'makan'); return h; }, waktu: j => { lompatKe(j); ui.pesan(`${waktu.namaHari}, pukul ${waktu.tulisan}`); } }); };
@@ -90,8 +96,8 @@ async function mulai() {
   };
   const ponsel = halaman => { if (game.keadaan !== 'main' || petualangan.tegang) return; berhenti(halaman === 'lemari' ? 'lemari' : 'ponsel'); if (halaman === 'lemari') ui.sembunyikan(true); ui.ponsel(halaman, isiPonsel, aksiPonsel, () => { kembaliMain(); catat(); }); };
   // Penunjuk di peta: tugas yang sedang berjalan, atau gedung kuliah kalau hari ini ada kelas
-  const tugasUtama = () => { const t = pengantar.sasaran(warga); if (t) return t; const b = kehidupan.akademik.berikut(waktu.hari, waktu.jam); return b?.hari === waktu.hari ? TEMPAT.kelas : null; };
-  const tampilTugas = () => { let t = pengantar.kini; if (!t) { const a = kehidupan.akademik, b = a.berikut(waktu.hari, waktu.jam); t = b && { judul: b.nama, petunjuk: `${b.judul}, ${a.tulisHari(b, waktu.hari)} pukul 10.00.` }; } ui.tugas(t, petualangan.daftarTarget(), petualangan.sela()); };
+  const tugasUtama = () => { const t = pengantar.sasaran(); if (t || pengantar.kini) return t; const b = kehidupan.akademik.berikut(waktu.hari, waktu.jam); return b?.hari === waktu.hari ? TEMPAT.kelas : null; };
+  const tampilTugas = () => { const tunda = pengantar.susun({ warga, waktu, pemain, kenal, bangku, akademik: kehidupan.akademik }); if (tunda) ui.pesan(tunda, 5000); let t = pengantar.kini; if (!t) { const a = kehidupan.akademik, b = a.berikut(waktu.hari, waktu.jam); t = b && { judul: b.nama, petunjuk: `${b.judul}, ${a.tulisHari(b, waktu.hari)} pukul 10.00.` }; } ui.tugas(t, petualangan.daftarTarget(), petualangan.sela()); };
   // Hal-hal yang cukup diperiksa dua kali per detik
   const berkala = () => {
     const { dompet, akademik } = kehidupan, kirim = dompet.periksaKiriman(waktu.hari, waktu.jam); if (kirim) bunyi('koin'); if (kirim) ui.pesan(`${kirim.dari} masuk: ${tulisLE(kirim.jumlah)}`, 5000);
@@ -210,7 +216,7 @@ async function mulai() {
   };
   let papan = { right: 0, bottom: 0 }, kilasWilayah = -99; const kini = () => { const t = performance.now() / 1000, ya = t - kilasWilayah > 25; if (ya) kilasWilayah = t; return ya; }; // nama wilayah tidak muncul terlalu sering
   game.langkah = dt => {
-    if (!(dt > 0)) return; // dua gambar pada waktu yang sama: tidak ada yang perlu dihitung
+    if (!(dt > 0) || cekPutar()) return; // dua gambar pada waktu yang sama: tidak ada yang perlu dihitung
     const s = game.keadaan, m = s === 'main', hidup = !['jeda', 'peta', 'baca', 'toko', 'pindah', 'ponsel', 'lemari'].includes(s), k = kamera.kamera, layar = grafis.layar;
     if (m) gerakPemain(dt); else if (s === 'naik') { ui.mode('naik'); gerakNaik(dt); } if (m && game.keadaan !== 'main') { /* baru saja membuka percakapan atau panel */ }
     if (s === 'kelas') ruang.perbarui(dt); else if (hidup) { waktu.perbarui(s === 'bicara' || s === 'perkara' ? dt * .25 : dt); warga.perbarui(dt, waktu.jam, pemain); lalu.perbarui(dt, [...(m || s === 'bicara' || s === 'perkara' ? [pemain] : []), ...warga.isi.filter(o => !o.dalam && Math.abs(o.z) < 12)]); const k = angkutan.perbarui(dt); if (k === 'siap') bunyi('klakson', { x: angkutan.mobil.x, z: angkutan.mobil.z, keras: .8 }); else if (k === 'pergi' && m) ui.pesan('Kendaraannya sudah pergi. Panggil lagi kalau perlu.'); else if (k === 'sampai' && naik && !naik.usai) turun(false); }
@@ -237,9 +243,12 @@ async function mulai() {
   };
   game.gambar = () => grafis.gambar(kamera.kamera);
 
-  addEventListener('resize', () => { grafis.ukur(); ui.rem = null; }); grafis.saatHilang = () => ui.gagal('Gambar terputus', 'Perangkat menghentikan tampilan 3D. Muat ulang halaman ini untuk melanjutkan.');
-  pakai(data.rupa); aturMutu(mutu); terapkan(); keJudul(); game.langkah(.016); game.gambar(); ui.$('muat').hidden = true; if (new URLSearchParams(location.search).has('uji')) window.game = game;
+  addEventListener('resize', () => { grafis.ukur(); ui.rem = null; }); grafis.saatBerat = () => { const t = { tinggi: 'sedang', sedang: 'rendah' }[mutu]; if (t && !data.atur.mutu) aturMutu(t); };
+  // Kartu grafis bisa menghentikan gambar (kehabisan memori, laptop baru bangun, HP lama di latar). Permainan disimpan, mutu diturunkan, lalu dibuka lagi sendiri
+  const ingat = v => { try { if (v !== undefined) sessionStorage.setItem('cairo-hilang', v); return +sessionStorage.getItem('cairo-hilang') || 0; } catch { return 9; } }; setTimeout(() => { if (ingat()) ingat(0); }, 90000);
+  grafis.saatHilang = () => { if (kehidupan && !['judul', 'buat'].includes(game.keadaan)) catat(); const n = ingat(); if (n >= 2) return ui.gagal('Gambar terputus', 'Perangkat menghentikan tampilan 3D. Tutup tab lain yang berat, lalu muat ulang halaman ini. Permainanmu sudah disimpan.', `Kartu grafis: ${grafis.kartu.slice(0, 80)}`); ingat(n + 1); if (!document.hidden && mutu !== 'rendah') { data.atur.mutu = mutu === 'tinggi' ? 'sedang' : 'rendah'; simpan(data); } ui.gagal('Sebentar…', 'Gambar sempat terputus. Permainanmu sudah disimpan dan dibuka lagi dengan gambar yang lebih ringan.'); const ulang = () => setTimeout(() => location.reload(), 1600); if (document.hidden) document.addEventListener('visibilitychange', ulang, { once: true }); else ulang(); };
+  pakai(data.rupa); aturMutu(mutu); terapkan(); keJudul(); game.langkah(.016); game.gambar(); ui.$('muat').hidden = true; window.cairoSiap = true; if (new URLSearchParams(location.search).has('uji')) window.game = game;
   let lama = performance.now(); grafis.r.setAnimationLoop(w => { const dt = Math.max(0, (w - lama) / 1000); lama = w; if (game.manual) return; game.langkah(Math.min(dt, .1)); grafis.pantau(dt); game.gambar(); }); // mutu diganti sebelum menggambar, supaya layar tidak berkedip gelap
 }
 
-mulai().catch(e => { console.error(e); ui.gagal('Game belum bisa dibuka', 'Browser ini perlu WebGL 2. Coba perbarui browser, atau buka dengan Chrome, Edge, Firefox, atau Safari terbaru.'); });
+mulai().catch(e => { console.error(e); window.cairoSiap = true; ui.gagal(...sebabGagal(e)); });

@@ -10,7 +10,16 @@
 </head>
 <body>
   <canvas id="layar" tabindex="0" aria-label="Dunia permainan Cairo Life"></canvas>
-  <div id="ui"></div>
+  <div id="ui"><div id="awal" role="status" style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;background:#0f1813;color:#f6eed8;font-family:sans-serif;line-height:1.5"><b style="font-size:2.4rem;color:#f4bc52">Cairo Life</b><span>Menyiapkan kota…</span></div></div>
+  <script>
+    // Ditulis dengan gaya lama supaya tetap jalan di browser yang tidak bisa membaca berkas game
+    (function () {
+      function tulis(isi, kode) { var e = document.getElementById('awal'); if (!e || window.cairoSiap) return; e.innerHTML = '<b style="font-size:2rem;color:#f4bc52">Cairo Life</b><span style="max-width:24rem"></span><small style="margin-top:1rem;opacity:.7;max-width:24rem"></small>'; e.children[1].textContent = isi; e.children[2].textContent = kode || ''; }
+      var gagal = false;
+      window.addEventListener('error', function (x) { var t = x.target; if (t && t !== window && t.tagName !== 'SCRIPT') return; gagal = true; tulis('Game belum bisa dibuka di browser ini. Muat ulang halaman, atau coba Chrome, Firefox, atau Safari versi terbaru.', x.message || 'Berkas game tidak terunduh'); }, true);
+      setTimeout(function () { if (!gagal) tulis('Masih mengunduh kota. Kalau tidak kunjung terbuka, periksa internetmu lalu muat ulang halaman.'); }, 15000);
+    })();
+  </script>
   <noscript>Game ini memerlukan JavaScript dan WebGL 2.</noscript>
   <script type="module" src="/src/main.js"></script>
 </body>

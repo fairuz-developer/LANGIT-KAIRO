@@ -15,6 +15,10 @@ npm run build   # hasil siap unggah di folder dist/
 
 Untuk mencoba di HP: sambungkan HP ke Wi-Fi yang sama, lalu buka alamat "Network" yang muncul setelah `npm run dev`.
 
+Di HP, layar otomatis penuh dan mendatar saat permainan dimulai (bisa dimatikan di Pengaturan). iPhone tidak menyediakan perintah untuk memutar layar, jadi pemain diminta memutar HP-nya sendiri.
+
+Perangkat yang didukung: browser dengan WebGL 2, yaitu Safari 15 ke atas, Chrome, Edge, Firefox, dan Samsung Internet. Mutu grafis awal dipilih menurut kartu grafis (`src/inti/grafis.js`). Kalau game gagal dibuka, layar menampilkan sebabnya dan kode singkat dari `src/inti/periksa.js`.
+
 ## Kendali
 
 | | Komputer | HP |
