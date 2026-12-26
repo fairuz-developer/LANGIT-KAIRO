@@ -2,7 +2,7 @@
 import { campur, dekati, halus, jepit } from '../inti/mat.js';
 
 const SENDI = ['pinggul', 'dada', 'kepala', 'lenganKi', 'sikuKi', 'tanganKi', 'lenganKa', 'sikuKa', 'tanganKa', 'pahaKi', 'lututKi', 'kakiKi', 'pahaKa', 'lututKa', 'kakiKa', 'kain'];
-const PAHA = .41, BETIS = .405, TUMIT = .085;
+const PAHA = .43, BETIS = .42, TUMIT = .085;
 
 export class GerakTubuh {
   constructor(tubuh) { this.tubuh = tubuh; this.fase = 0; this.waktu = Math.random() * 9; this.kedip = 2; this.darat = 9; this.pose = Object.fromEntries(SENDI.map(s => [s, [0, 0, 0]])); this.angkat = 0; this.lean = 0; this.langkahKaki = null; }
@@ -37,11 +37,11 @@ export class GerakTubuh {
     for (const n of SENDI) { const r = tulang[n].rotation, p = P[n]; r.set(dekati(r.x, p[0], cepat, dt), dekati(r.y, p[1], cepat, dt), dekati(r.z, p[2] + (n === 'pinggul' ? this.lean : 0), cepat, dt)); }
     // pinggul naik-turun supaya kaki terendah selalu pas di tanah
     const jangkau = q => { const a = tulang['paha' + q].rotation.x + tulang.pinggul.rotation.x, b = a + tulang['lutut' + q].rotation.x; return Math.cos(a) * PAHA + Math.cos(b) * BETIS + TUMIT + .03; };
-    if (k.sikap === 'duduk') { this.angkat = dekati(this.angkat, -.4, 7, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; } else {
-    const tuju = k.diTanah ? Math.max(jangkau('Ki'), jangkau('Ka')) + .05 * lari * Math.abs(c) - .93 : -.02; this.angkat = dekati(this.angkat, tuju, k.diTanah ? 26 : 10, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; }
+    if (k.sikap === 'duduk') { this.angkat = dekati(this.angkat, -.43, 7, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; } else {
+    const tuju = k.diTanah ? Math.max(jangkau('Ki'), jangkau('Ka')) + .05 * lari * Math.abs(c) - .965 : -.02; this.angkat = dekati(this.angkat, tuju, k.diTanah ? 26 : 10, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; }
     // mulut bergerak saat berbicara
-    const bicara = k.sikap === 'bicara' ? .5 + .5 * Math.sin(t * 15) * Math.sin(t * 4.3) : 0; tulang.mulut.scale.y = 1 + bicara * 1.5; tulang.mulut.scale.x = 1 - bicara * .2;
+    const bicara = k.sikap === 'bicara' ? .5 + .5 * Math.sin(t * 15) * Math.sin(t * 4.3) : 0; this.tubuh.ekspresi.y = bicara > .66 ? 2 : bicara > .3 ? 1 : 0;
     // kedipan mata
-    this.kedip -= dt; if (this.kedip < -.14) this.kedip = 1.6 + Math.random() * 3.2; const buka = this.kedip < 0 ? 1 - Math.sin(-this.kedip / .14 * Math.PI) * .92 : 1; tulang.mataKi.scale.y = tulang.mataKa.scale.y = buka;
+    this.kedip -= dt; if (this.kedip < -.14) this.kedip = 1.6 + Math.random() * 3.2; const buka = this.kedip < 0 ? 1 - Math.sin(-this.kedip / .14 * Math.PI) * .92 : 1; this.tubuh.ekspresi.x = buka < .35 ? 2 : buka < .8 ? 1 : 0;
   }
 }

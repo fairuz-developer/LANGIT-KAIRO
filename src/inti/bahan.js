@@ -1,5 +1,6 @@
 // Bahan gambar: cahaya bertingkat ala anime, corak permukaan (bata, plester, aspal), dan garis tepi tipis.
 import * as T from 'three';
+import { BIDANG, PITA } from '../player/lukis.js';
 
 // Nilai yang dipakai bersama oleh semua bahan.
 export const seragam = {
@@ -21,7 +22,7 @@ const tangga = (...isi) => {
   return t;
 };
 const tanggaKota = tangga(0, 0, 0, 0, 70, 205, 245, 255);
-const tanggaTokoh = tangga(0, 0, 0, 0, 0, 20, 240, 255, 255, 255, 255, 255);
+const tanggaTokoh = tangga(0, 0, 0, 0, 8, 84, 222, 240, 246, 255, 255, 255);
 
 const GLSL_CORAK = `
 uniform float waktu, malam, rinci; varying vec2 vSifat; varying vec3 vDunia; varying vec3 vArahDunia;
@@ -56,9 +57,14 @@ function sematkan(s, tokoh) {
     .replace('#include <common>', '#include <common>\n' + GLSL_CORAK)
     .replace('#include <color_fragment>', '#include <color_fragment>\n float lampuJauh; diffuseColor.rgb = beriCorak(diffuseColor.rgb, lampuJauh);')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += (mix(diffuseColor.rgb, vec3(1., .72, .36), .6) * vSifat.x + vec3(1., .70, .34) * lampuJauh * .8) * malam;');
+  if (tokoh) { // wajah dilukis per orang; lipatan kain dan helai rambut memakai satu gambar bersama
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvT; varying vec2 vUvT;').replace('#include <project_vertex>', '#include <project_vertex>\n vUvT = uvT;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vUvT; uniform sampler2D petaMuka, petaKain; uniform vec4 pitaMata, pitaMulut; uniform vec2 ekspresi;').replace('diffuseColor.rgb = beriCorak(diffuseColor.rgb, lampuJauh);', `lampuJauh = 0.; float jenis = floor(vSifat.y + .5);
+      if (jenis == 20.) { vec2 u = vUvT; if (ekspresi.x > .5 && u.y > pitaMata.x && u.y < pitaMata.y) u += vec2(.5, ekspresi.x > 1.5 ? pitaMata.w : pitaMata.z); if (ekspresi.y > .5 && u.y > pitaMulut.x && u.y < pitaMulut.y) u += vec2(.5, ekspresi.y > 1.5 ? pitaMulut.w : pitaMulut.z); diffuseColor.rgb = texture2D(petaMuka, u).rgb; }
+      else if (jenis > 20.5) { vec3 k = texture2D(petaKain, vUvT).rgb / .8; k = jenis > 21.5 ? k * k : mix(vec3(1.), k, .94); diffuseColor.rgb = diffuseColor.rgb * k + max(k - 1., 0.) * (jenis > 21.5 ? .035 : .045); }`);
+  }
   if (tokoh) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-    { vec3 V = normalize(vViewPosition); float tepi = 1. - abs(dot(V, normal)); reflectedLight.indirectDiffuse += diffuseColor.rgb * smoothstep(.66, .74, tepi) * .22;
-      if (floor(vSifat.y + .5) == 9.) { float k = normalize(vArahDunia).y; reflectedLight.indirectDiffuse += (diffuseColor.rgb * .8 + .03) * .55 * smoothstep(.58, .63, k) * (1. - smoothstep(.72, .77, k)); } }`);
+    { vec3 V = normalize(vViewPosition); float tepi = 1. - abs(dot(V, normal)); reflectedLight.indirectDiffuse += diffuseColor.rgb * smoothstep(.62, .8, tepi) * .2; }`);
 }
 
 export function bahanKota() {
@@ -67,9 +73,12 @@ export function bahanKota() {
   m.customProgramCacheKey = () => 'kota';
   return m;
 }
-export function bahanTokoh() {
-  const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: tanggaTokoh });
-  m.onBeforeCompile = s => sematkan(s, true);
+export function bahanTokoh(muka, kain) {
+  const m = new T.MeshToonMaterial({ vertexColors: true, gradientMap: tanggaTokoh }), [a, b, c, d] = muka.userData.letak, v = h => (BIDANG.atas - h) / BIDANG.lebar, tepi = .003;
+  // ekspresi.x: 0 mata terbuka, 1 setengah, 2 tertutup. ekspresi.y: 0 mulut tertutup, 1 setengah, 2 terbuka
+  const u = { petaMuka: { value: muka }, petaKain: { value: kain }, pitaMata: { value: new T.Vector4(v(PITA.mata[1]) + tepi, v(PITA.mata[0]) - tepi, a, b) }, pitaMulut: { value: new T.Vector4(v(PITA.mulut[1]) + tepi, v(PITA.mulut[0]) - tepi, c, d) }, ekspresi: { value: new T.Vector2() } };
+  m.userData = u.ekspresi.value;
+  m.onBeforeCompile = s => { sematkan(s, true); Object.assign(s.uniforms, u); };
   m.customProgramCacheKey = () => 'tokoh';
   return m;
 }
