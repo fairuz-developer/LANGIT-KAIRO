@@ -45,7 +45,8 @@ export class Kemajuan {
   constructor(m, hari = 1) {
     const a = rapikanKemajuan(m); Object.assign(this, a); if (!a.harian) this.harian = this.#baru(hari); this.nyawa = Math.min(this.nyawa, this.maksNyawa); this.kabarSuasana = this.suasana.nama;
   }
-  #baru(hari) { return { hari, warga: 0, naskah: 0, jalan: 0, beres: [] }; }
+  // Kalau lembar naskah yang tersisa kurang dari target, targetnya ikut menyusut
+  #baru(hari) { const sisa = 12 - this.naskah.length; return { hari, warga: 0, naskah: Math.max(0, TARGET.naskah.perlu - sisa), jalan: 0, beres: sisa ? [] : ['naskah'] }; }
   get maksNyawa() { return 100 + (this.level - 1) * 4 + this.tingkat('tahan') * 15; }
   get suasana() { return SUASANA.find(s => this.mood >= s.batas); }
   get perlu() { return butuhExp(this.level); }
@@ -73,13 +74,13 @@ export class Kemajuan {
   pilihJurusan(id, hari) { if (!Object.hasOwn(JURUSAN, id) || id === this.jurusan || (this.jurusan && this.hariJurusan === hari)) return false; this.jurusan = id; this.hariJurusan = hari; return true; }
   // Lencana yang baru didapat
   periksaLencana() { const b = Object.keys(LENCANA).filter(id => !this.lencana.includes(id) && LENCANA[id].cek(this)); this.lencana.push(...b); return b; }
-  data() { const { level, exp, poin, nyawa, mood, jurusan, hariJurusan, kekuatan, harian, lencana, jumlah, naskah, tamat, setelan, pakaian } = this; return { level, exp, poin, nyawa: Math.round(nyawa), mood: Math.round(mood * 10) / 10, jurusan, hariJurusan, kekuatan, harian: { ...harian, jalan: Math.round(harian.jalan) }, lencana, jumlah: { ...jumlah, meter: Math.round(jumlah.meter) }, naskah, tamat, setelan, pakaian }; }
+  data() { const { level, exp, poin, nyawa, mood, jurusan, hariJurusan, kekuatan, harian, lencana, jumlah, naskah, tamat, setelan, pakaian } = this; return { level, exp, poin, nyawa: Math.round(nyawa), mood: Math.round(mood * 10) / 10, jurusan, hariJurusan, kekuatan, harian: { ...harian, jalan: Math.round(harian.jalan) }, lencana, jumlah: { ...jumlah, meter: Math.round(jumlah.meter) }, naskah, tamat, beres: this.beres.slice(-30), setelan, pakaian }; }
 }
 
 export function rapikanKemajuan(m) {
   const a = m && typeof m === 'object' ? m : {}, k = {}, j = {}, h = a.harian, level = utuh(a.level, 1, 99, 1); for (const id in KEKUATAN) { const n = utuh(a.kekuatan?.[id], 0, MAKS_TINGKAT, 0); if (n) k[id] = n; } for (const id of JUMLAH) j[id] = utuh(a.jumlah?.[id], 0, 9999999, 0);
   const saringan = (d, boleh) => (Array.isArray(d) ? [...new Set(d.filter(boleh))] : []);
   return { level, exp: utuh(a.exp, 0, butuhExp(level) - 1, 0), poin: utuh(a.poin, 0, 99, 1), nyawa: utuh(a.nyawa, 1, 999, 100), mood: Number.isFinite(a.mood) ? jepit(a.mood, 0, 100) : 66, jurusan: Object.hasOwn(JURUSAN, a.jurusan ?? '') ? a.jurusan : null, hariJurusan: utuh(a.hariJurusan, 0, 99999, 0), kekuatan: k, lencana: saringan(a.lencana, id => Object.hasOwn(LENCANA, id)), jumlah: j,
-    naskah: saringan(a.naskah, n => Number.isInteger(n) && n >= 0 && n < 12), tamat: saringan(a.tamat, s => typeof s === 'string' && s.length < 24), setelan: saringan(a.setelan, s => typeof s === 'string' && /^[a-z]{2,16}$/.test(s)), pakaian: typeof a.pakaian === 'string' && /^[a-z]{2,16}$/.test(a.pakaian) ? a.pakaian : 'asli',
+    naskah: saringan(a.naskah, n => Number.isInteger(n) && n >= 0 && n < 12), tamat: saringan(a.tamat, s => typeof s === 'string' && s.length < 24), beres: saringan(a.beres, s => typeof s === 'string' && /^\d{1,5}-(Pagi|Siang|Sore|Malam)-[a-z0-9]{1,3}$/.test(s)).slice(-30), setelan: saringan(a.setelan, s => typeof s === 'string' && /^[a-z]{2,16}$/.test(s)), pakaian: typeof a.pakaian === 'string' && /^[a-z]{2,16}$/.test(a.pakaian) ? a.pakaian : 'asli',
     harian: h && Number.isInteger(h.hari) ? { hari: h.hari, warga: utuh(h.warga, 0, 2, 0), naskah: utuh(h.naskah, 0, 3, 0), jalan: utuh(h.jalan, 0, 800, 0), beres: saringan(h.beres, id => Object.hasOwn(TARGET, id)) } : null };
 }

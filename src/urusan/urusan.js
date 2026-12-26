@@ -21,7 +21,7 @@ const BAGIAN = ['Pagi', 'Siang', 'Sore', 'Malam'];
 
 export class Urusan {
   // maju = Kemajuan (untuk melihat perkara yang sudah tamat)
-  constructor(maju) { this.maju = maju; this.kunci = ''; this.isi = []; this.beres = new Set(); }
+  constructor(maju) { this.maju = maju; this.kunci = ''; this.isi = []; this.beres = new Set(maju.beres); }
 
   // Daftar urusan untuk bagian hari ini. Benihnya tetap, jadi memuat ulang halaman tidak mengubah isinya
   susun(hari, bagian) {
@@ -33,5 +33,5 @@ export class Urusan {
     if (b !== 3) { const i = Math.floor(acak() * TEMPAT_ANTAR.length); let j = Math.floor(acak() * TEMPAT_ANTAR.length); while (j === i || Math.hypot(TEMPAT_ANTAR[i].x - TEMPAT_ANTAR[j].x, TEMPAT_ANTAR[i].z - TEMPAT_ANTAR[j].z) < 45) j = (j + 1) % TEMPAT_ANTAR.length; const a = TEMPAT_ANTAR[i], c = TEMPAT_ANTAR[j], jarak = Math.hypot(a.x - c.x, a.z - c.z); isi.push({ id: `${kunci}-a`, jenis: 'antar', judul: `Antar ke ${c.nama}`, barang: a.barang, dari: a, ke: c, x: a.x, z: a.z, upah: 15 + Math.round(jarak / 25) * 5, waktu: Math.round(jarak / 2.4 + 35), exp: 30 }); }
     this.isi = isi.filter(u => !this.beres.has(u.id)); return true;
   }
-  selesai(u) { this.beres.add(u.id); this.isi = this.isi.filter(q => q !== u); if (u.jenis === 'perkara' && !this.maju.tamat.includes(u.perkara.id)) this.maju.tamat.push(u.perkara.id); }
+  selesai(u) { this.beres.add(u.id); this.maju.beres.push(u.id); this.isi = this.isi.filter(q => q !== u); if (u.jenis === 'perkara' && !this.maju.tamat.includes(u.perkara.id)) this.maju.tamat.push(u.perkara.id); }
 }

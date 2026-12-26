@@ -39,6 +39,8 @@ kbd { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6r
 /* tepi layar sedikit lebih gelap */
 #tepiGelap { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 56%, rgb(24 12 4 / .42) 118%); }
 
+#tepiGelap.luka::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, transparent 45%, rgb(200 30 20 / .6) 115%); animation: luka .45s ease-out both; } @keyframes luka { from { opacity: 1; } to { opacity: 0; } }
+
 /* info saat bermain */
 #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; } #hud button { pointer-events: auto; }
 #kiri { position: absolute; top: calc(.7rem + var(--a)); left: calc(.8rem + var(--k)); display: flex; align-items: flex-start; gap: .6rem; }

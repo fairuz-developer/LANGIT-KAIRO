@@ -141,7 +141,3 @@ export const ISI = {
 };
 
 // Sapaan singkat orang yang lalu-lalang
-export const SAPAAN = {
-  jubah: ['Ahlan, ya walad. Semoga harimu berkah.', 'Dari Indonesia? Ahsan nas! Orang-orang terbaik.', 'Hati-hati menyeberang, Nak.', 'Alhamdulillah, hari ini tidak terlalu panas.'],
-  pelajar: ['Eh, halo! Mahasiswa baru, ya? Semangat!', 'Maaf, aku buru-buru. Sampai nanti!', 'Coba ke Warung Nusantara, sotonya enak.', 'Naik mikrobus dari halte saja, lebih cepat ke kampus.', 'Aku juga masih suka tersesat, tenang saja.', 'Perpustakaan hari ini ramai sekali.', 'Sore nanti ada yang main bola di taman.'],
-};

@@ -9,6 +9,8 @@ export const JEJAK = ['makan', 'belanja', 'jadwal', 'mikrobus', 'kelas', 'sepeda
 
 export class Kehidupan {
   constructor(m, latar) { this.dompet = new Dompet(m.dompet, latar, m.hari, m.jam); this.kebutuhan = new Kebutuhan(m.kenyang); this.tas = new Tas(m.tas); this.akademik = new Akademik(m.kuliah, m.hari); this.jejak = new Set(m.jejak); this.traktir = m.traktir ?? 0; this.sepeda = m.sepeda ?? null; this.maju = new Kemajuan(m.kemajuan, m.hari); }
+  // Mahasiswa Bahasa Arab pandai menawar: semua belanja lebih murah
+  get potong() { return this.maju.jurusan === 'lughah' ? .1 : 0; }
   data() { return { dompet: this.dompet.data(), kenyang: Math.round(this.kebutuhan.kenyang * 10) / 10, tas: this.tas.isi, kuliah: this.akademik.data(), jejak: [...this.jejak], traktir: this.traktir, sepeda: this.sepeda, kemajuan: this.maju.data() }; }
 }
 

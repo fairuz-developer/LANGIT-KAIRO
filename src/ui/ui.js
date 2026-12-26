@@ -7,6 +7,7 @@ import { Peta } from './peta.js';
 import { aman, halamanKuliah, halamanTas, halamanUang } from './halaman.js';
 import { tulisLE } from '../ekonomi/dompet.js';
 import { BARANG } from '../toko/barang.js';
+import { hargaKini } from '../toko/toko.js';
 import { ikon, wajahHati } from './ikon.js';
 import { Lapis } from './lapis.js';
 import { beranda, HALAMAN } from './ponsel.js';
@@ -34,9 +35,11 @@ export class UI {
       <div id="muat"><b>Cairo Life</b><span>Menyiapkan kota…</span></div>`;
     this.$ = id => akar.querySelector('#' + id); this.akar = akar; this.tulisan = {}; this.sentuh = false; this.lapis = new Lapis(this.$('lapis'));
   }
+  // Besar satu rem dalam piksel, untuk menghitung ruang yang terpakai papan info
+  ukuran() { return this.rem ??= parseFloat(getComputedStyle(document.documentElement).fontSize); }
   aturPeta(gedung) { this.peta = new Peta(gedung); }
   teks(id, isi) { if (this.tulisan[id] !== isi) { this.tulisan[id] = isi; this.$(id).textContent = isi; } }
-  terapkan(atur) { const g = document.documentElement; g.style.setProperty('--teks', atur.teks); g.classList.toggle('kontras', atur.kontras); this.lapis.pakaiKata = atur.kata; }
+  terapkan(atur) { const g = document.documentElement; g.style.setProperty('--teks', atur.teks); g.classList.toggle('kontras', atur.kontras); this.lapis.pakaiKata = atur.kata; this.rem = null; }
 
   // ---------- layar judul dan pembuat tokoh ----------
   layarJudul(data, { lanjut, baru, atur }) {
@@ -64,6 +67,7 @@ export class UI {
   jeda(id, sisa, mati) { const e = this.$(id), v = Math.ceil(sisa * 40) / 40, k = v + '' + mati; if (e.dataset.k === k) return; e.dataset.k = k; e.style.setProperty('--sisa', v); e.classList.toggle('tunggu', v > 0 || !!mati); }
   // Tombol berubah menurut kegiatan: jalan, sepeda, tuktuk, atau naik (jadi penumpang)
   mode(n) { if (this.tulisan.mode === n) return; this.tulisan.mode = n; const J = this.$('jurus'); J.dataset.mode = n; const ganti = (id, gambar, nama, kunci) => { const b = this.$(id); b.querySelector('i').innerHTML = ikon(gambar); b.querySelector('kbd').textContent = kunci; b.setAttribute('aria-label', nama); }; if (n === 'tuktuk') { ganti('tLompat', 'klakson', 'Klakson', 'Spasi'); ganti('tLesat', 'lesat', 'Pacu', 'Shift'); ganti('tSandal', 'radio', 'Radio', 'F'); } else if (n === 'sepeda') { ganti('tLompat', 'bel', 'Bel', 'Spasi'); ganti('tLesat', 'lesat', 'Kayuh kencang', 'Shift'); } else { ganti('tLompat', 'lompat', 'Lompat', 'Spasi'); ganti('tLesat', 'lesat', 'Melesat dan lari', 'Q'); ganti('tSandal', 'sandal', 'Lempar sandal', 'F'); } }
+  luka() { const e = this.$('tepiGelap'); e.classList.remove('luka'); void e.offsetWidth; e.classList.add('luka'); }
   // Judul besar yang muncul sebentar di tengah layar
   kilas(judul, atas = '', bawah = '', lama = 2100) { const e = this.$('kilas'); e.innerHTML = `<div>${atas ? `<small>${aman(atas)}</small>` : ''}<b>${aman(judul)}</b>${bawah ? `<span>${aman(bawah)}</span>` : ''}</div>`; clearTimeout(this.waktuKilas); this.waktuKilas = setTimeout(() => { e.innerHTML = ''; }, lama); e.firstChild.style.animationDuration = lama + 'ms'; }
   pesan(isi, lama = 3400) { const w = this.$('pesan'); if ([...w.children].some(p => p.textContent === isi)) return; const p = document.createElement('p'); p.textContent = isi; while (w.children.length > 1) w.firstChild.remove(); w.append(p); setTimeout(() => p.classList.add('pergi'), lama); setTimeout(() => p.remove(), lama + 400); }
@@ -112,7 +116,7 @@ export class UI {
   // Toko: daftar barang dengan harga di tombolnya. beli(id) mengembalikan { ok, pesan }
   toko(t, k, beli, tutup) {
     const tampil = (kabar = t.sapaan, fokus) => {
-      const e = this.$('panel').querySelector('.isi'), lama = e.scrollTop; e.innerHTML = `<p class="saldo"><b>${tulisLE(k.dompet.uang)}</b><span class="kabar" role="status">${aman(kabar)}</span></p><ul class="barang">${t.isi.map(id => { const b = BARANG[id], n = k.tas.jumlah(id), punya = b.satu && n > 0; return `<li><span><b>${b.nama}${n && !b.satu ? `<em>di tas ${n}</em>` : ''}</b><small>${b.ket}${b.kenyang ? `. Kenyang +${b.kenyang}` : ''}</small></span><button type="button" class="utama" data-beli="${id}" aria-label="Beli ${b.nama}, ${b.harga} LE" ${punya || !k.dompet.cukup(b.harga) ? 'disabled' : ''}>${punya ? 'Punya' : tulisLE(b.harga)}</button></li>`; }).join('')}</ul>`;
+      const e = this.$('panel').querySelector('.isi'), lama = e.scrollTop; e.innerHTML = `<p class="saldo"><b>${tulisLE(k.dompet.uang)}</b><span class="kabar" role="status">${aman(kabar)}</span></p><ul class="barang">${t.isi.map(id => { const b = BARANG[id], n = k.tas.jumlah(id), punya = b.satu && n > 0, h = hargaKini(b, k.potong); return `<li><span><b>${b.nama}${n && !b.satu ? `<em>di tas ${n}</em>` : ''}</b><small>${b.ket}${b.kenyang ? `. Kenyang +${b.kenyang}` : ''}</small></span><button type="button" class="utama" data-beli="${id}" aria-label="Beli ${b.nama}, ${h} LE" ${punya || !k.dompet.cukup(h) ? 'disabled' : ''}>${punya ? 'Punya' : tulisLE(h)}</button></li>`; }).join('')}</ul>`;
       e.scrollTop = lama; e.querySelectorAll('[data-beli]').forEach(b => (b.onclick = () => tampil(beli(b.dataset.beli).pesan, b.dataset.beli))); if (fokus) (e.querySelector(`[data-beli="${fokus}"]:not(:disabled)`) || this.$('tutupPanel')).focus({ focusVisible: false });
     }; this.#panel(t.nama, '', tutup, 'toko', 'Selesai'); tampil();
   }
