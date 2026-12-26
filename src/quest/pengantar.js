@@ -9,7 +9,7 @@ export const TUGAS = [
   { id: 'duduk', bab: SATU, judul: 'Duduk di bangku mana saja', petunjuk: 'Ada di pelataran kampus dan taman. Waktu berjalan lebih cepat saat duduk.', x: 53.9, z: -23.7 },
   { id: 'kenal', bab: SATU, judul: 'Kenali lima orang', petunjuk: 'Tanyakan apa saja kepada mereka.', x: TEMPAT.pelataran.x, z: TEMPAT.pelataran.z },
   { id: 'jadwal', bab: DUA, judul: 'Baca jadwal kuliah', petunjuk: 'Papannya ada di depan gedung Fakultas.', x: 52, z: -69.4 },
-  { id: 'mikrobus', bab: DUA, judul: 'Naik mikrobus', petunjuk: 'Tunggu di depan gerbang kampus atau di halte. Ongkosnya 8 LE.', x: 48, z: -12 },
+  { id: 'mikrobus', bab: DUA, judul: 'Naik mikrobus', petunjuk: 'Tunggu di depan gerbang kampus atau di halte. Ongkosnya 8 LE.', x: 47, z: -11.3 },
   { id: 'makan', bab: DUA, judul: 'Pesan makanan', petunjuk: 'Bicara dengan Bu Laras di warung atau Karim di kedai kushari.', orang: 'laras' },
   { id: 'belanja', bab: DUA, judul: 'Beli buku catatan', petunjuk: 'Dijual di Baqala An-Nur dan Toko Buku Al-Fikr.', orang: 'samir' },
   { id: 'kelas', bab: DUA, judul: 'Ikuti kuliah pertamamu', petunjuk: 'Pukul 10.00 di Gedung Kuliah. Harinya ada di menu Kuliah.', x: TEMPAT.kelas.x, z: TEMPAT.kelas.z },

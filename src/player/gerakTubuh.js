@@ -1,13 +1,17 @@
-// Animasi tubuh yang dihitung langsung: diam, jalan, lari, lompat, mendarat, duduk, dan berbicara.
+// Animasi tubuh yang dihitung langsung: diam, jalan, lari, lompat, mendarat, duduk, berbicara, dan bersepeda.
 import { campur, dekati, halus, jepit } from '../inti/mat.js';
 
 const SENDI = ['pinggul', 'dada', 'kepala', 'lenganKi', 'sikuKi', 'tanganKi', 'lenganKa', 'sikuKa', 'tanganKa', 'pahaKi', 'lututKi', 'kakiKi', 'pahaKa', 'lututKa', 'kakiKa', 'kain'];
-const PAHA = .43, BETIS = .42, TUMIT = .085;
+const PAHA = .43, BETIS = .42, TUMIT = .085, LENGAN = .264, HASTA = .245;
+const SADEL = [.985, -.25], CONDONG = [.2, .17]; // letak pangkal paha di atas sepeda, dan condong badan
+
+// Dua ruas (paha-betis atau lengan-hasta) dari pangkal ke ujung (turun, maju): mengembalikan [sudut ke titik, tekuk, selisih ruas pertama]
+function jangkauan(turun, maju, a, b) { const d = Math.min(Math.hypot(turun, maju), a + b - .004), k = Math.acos(jepit((d * d - a * a - b * b) / (2 * a * b), -1, 1)); return [Math.atan2(maju, turun), k, Math.atan2(b * Math.sin(k), a + b * Math.cos(k))]; }
 
 export class GerakTubuh {
   constructor(tubuh) { this.tubuh = tubuh; this.fase = 0; this.waktu = Math.random() * 9; this.kedip = 2; this.darat = 9; this.pose = Object.fromEntries(SENDI.map(s => [s, [0, 0, 0]])); this.angkat = 0; this.lean = 0; this.langkahKaki = null; }
 
-  // k: { laju, diTanah, vy, belok, sikap } — belok = kecepatan putar badan, sikap = 'duduk' | 'bicara' | 'jaga'
+  // k: { laju, diTanah, vy, belok, sikap } — belok = kecepatan putar badan, sikap = 'duduk' | 'bicara' | 'jaga' | 'sepeda' (dengan kayuh = putaran pedal, kemudi = belok setang)
   perbarui(dt, k) {
     const { tulang } = this.tubuh, P = this.pose, t = this.waktu += dt, laju = k.laju, jalan = halus(.15, 1.6, laju), lari = halus(3, 5.6, laju), S = (n, x = 0, y = 0, z = 0) => { P[n][0] = x; P[n][1] = y; P[n][2] = z; };
     const lalu = this.fase; if (k.diTanah) this.fase += dt * laju / campur(.74, 1.36, lari) * Math.PI; const f = this.fase, s = Math.sin(f), c = Math.cos(f);
@@ -16,6 +20,12 @@ export class GerakTubuh {
     let cepat = 16;
     if (k.sikap === 'duduk') {
       const n = Math.sin(t * 1.7); cepat = 7; S('pinggul', -.08); S('dada', .1 + .01 * n); S('kepala', -.02, .35 * Math.sin(t * .31) * Math.sin(t * .17 + 2)); for (const [q, m] of [['Ki', 1], ['Ka', -1]]) { S('paha' + q, -1.42, 0, m * .09); S('lutut' + q, 1.45); S('kaki' + q, 0); S('lengan' + q, -.2, 0, m * .02); S('siku' + q, -.92, 0, -m * .3); S('tangan' + q, -.35); }
+    } else if (k.sikap === 'sepeda') { // kaki mengikuti pedal dan tangan memegang setang
+      this.lamaSepeda = (this.lamaSepeda || 0) + dt; cepat = Math.min(70, 9 + this.lamaSepeda * 60); const sk = this.tubuh.skala, [a1, a2] = CONDONG, py = SADEL[0] + .03 * sk, by = py + sk * (.195 * Math.cos(a1) + .265 * Math.cos(a1 + a2)), bz = SADEL[1] + sk * (.195 * Math.sin(a1) + .265 * Math.sin(a1 + a2)); S('pinggul', a1); S('dada', a2, -.35 * k.kemudi); S('kepala', -a1 - a2 + .06, .5 * k.kemudi);
+      for (const [q, m] of [['Ki', 1], ['Ka', -1]]) {
+        const p = k.kayuh + (m > 0 ? Math.PI : 0), [f, t, u] = jangkauan((SADEL[0] - (.39 + .165 * Math.cos(p))) / sk, (-.145 + .165 * Math.sin(p) - SADEL[1]) / sk, PAHA, BETIS); S('paha' + q, -(f + u) - a1, 0, m * .05); S('lutut' + q, t); S('kaki' + q, f + u - t + .12 - .14 * Math.sin(p));
+        const [g, e, v] = jangkauan((by - 1.075) / sk, (.15 - m * .27 * Math.sin(k.kemudi) - bz) / sk, LENGAN, HASTA); S('lengan' + q, -(g - v) - a1 - a2, 0, m * .13); S('siku' + q, -e, 0, -m * .05); S('tangan' + q, .25);
+      }
     } else if (k.diTanah) {
       const A = campur(.46, .86, lari) * jalan, nafas = Math.sin(t * 2.1), lk = campur(.95, 1.8, lari) * jalan, maju = .16 * lari;
       for (const [q, u, v] of [['Ki', s, c], ['Ka', -s, -c]]) {
@@ -37,7 +47,8 @@ export class GerakTubuh {
     for (const n of SENDI) { const r = tulang[n].rotation, p = P[n]; r.set(dekati(r.x, p[0], cepat, dt), dekati(r.y, p[1], cepat, dt), dekati(r.z, p[2] + (n === 'pinggul' ? this.lean : 0), cepat, dt)); }
     // pinggul naik-turun supaya kaki terendah selalu pas di tanah
     const jangkau = q => { const a = tulang['paha' + q].rotation.x + tulang.pinggul.rotation.x, b = a + tulang['lutut' + q].rotation.x; return Math.cos(a) * PAHA + Math.cos(b) * BETIS + TUMIT + .03; };
-    if (k.sikap === 'duduk') { this.angkat = dekati(this.angkat, -.43, 7, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; } else {
+    if (k.sikap !== 'sepeda') this.lamaSepeda = 0; { const z = k.sikap === 'sepeda' ? SADEL[1] / this.tubuh.skala : 0, p = tulang.pinggul; p.position.z = dekati(p.position.z, p.userData.asal.z + z, 12, dt); }
+    if (k.sikap === 'sepeda') { const sk = this.tubuh.skala; this.angkat = dekati(this.angkat, SADEL[0] / sk + .03 - tulang.pinggul.userData.asal.y, 14, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; this.lean = 0; } else if (k.sikap === 'duduk') { this.angkat = dekati(this.angkat, -.43, 7, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; } else {
     const tuju = k.diTanah ? Math.max(jangkau('Ki'), jangkau('Ka')) + .05 * lari * Math.abs(c) - .965 : -.02; this.angkat = dekati(this.angkat, tuju, k.diTanah ? 26 : 10, dt); tulang.pinggul.position.y = tulang.pinggul.userData.asal.y + this.angkat; }
     // mulut bergerak saat berbicara
     const bicara = k.sikap === 'bicara' ? .5 + .5 * Math.sin(t * 15) * Math.sin(t * 4.3) : 0; this.tubuh.ekspresi.y = bicara > .66 ? 2 : bicara > .3 ? 1 : 0;

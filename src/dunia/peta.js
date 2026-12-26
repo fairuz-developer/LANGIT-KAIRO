@@ -37,12 +37,14 @@ export const TEMPAT = {
   gerbang: { nama: 'Gerbang Kampus', x: 60, z: -11.4, arah: 0 },
   fakultas: { nama: 'Fakultas', x: 60, z: -73, arah: 0 },
   perpus: { nama: 'Perpustakaan', x: 32, z: -58, arah: Math.PI / 2 },
-  kelas: { nama: 'Gedung Kuliah', x: 88, z: -52, arah: -Math.PI / 2 },
+  kelas: { nama: 'Gedung Kuliah', x: 95.4, z: -56, arah: Math.PI / 2 },
   pelataran: { nama: 'Pelataran Kampus', x: 60, z: -44, arah: 0 },
   taman: { nama: 'Taman Hayy Asyir', x: -50, z: -30, arah: 0 },
   masjid: { nama: 'Masjid Ar-Rahmah', x: -24, z: -28.5, arah: 0 },
   lapangan: { nama: 'Lapangan Bola', x: -60, z: -50, arah: 0 },
 };
+// Pemberhentian mikrobus di Jalan An-Nahhas. Tiap nama punya tempat tunggu di kedua sisi jalan.
+export const HENTIAN = [{ nama: 'Ujung Barat', x: -112 }, { nama: 'Halte An-Nahhas', x: -52 }, { nama: 'Gerbang Kampus', x: 47 }, { nama: 'Ujung Timur', x: 122 }];
 export const MULAI = { x: -48.6, z: 60.5, arah: Math.PI / 2 };
 
 export const dalam = ([x0, z0, x1, z1], x, z) => x > x0 && x < x1 && z > z0 && z < z1;

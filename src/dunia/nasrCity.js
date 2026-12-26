@@ -5,7 +5,7 @@ import { Cetak, Kuas } from '../inti/cetak.js';
 import { acakBerbenih } from '../inti/mat.js';
 import { parkir } from '../kendaraan/model.js';
 import * as B from './bangunan.js';
-import { JALAN, KAMPUS, SETAPAK, TAMAN, TINGGI_TROTOAR as TT, TROTOAR as TR, ZEBRA } from './peta.js';
+import { HENTIAN, JALAN, KAMPUS, SETAPAK, TAMAN, TINGGI_TROTOAR as TT, TROTOAR as TR, ZEBRA } from './peta.js';
 import { BACAAN } from '../interaksi/papanBaca.js';
 import { Tabrakan } from './tabrakan.js';
 
@@ -50,8 +50,8 @@ export function susunKota(papan) {
   // Imarah 14, tempat tinggal pemain kelak
   { const x = -47, z = 53.9; gedung.push([x, z, 20, 9]); B.imarah(di(x, z), padat, papan, acak, { x, z, w: 19.6, d: 9.2, putar: 0, lantai: 6, toko: [], gaya: 2 }); papan.tambah('imarah', -47, 3.55, 58.72, 0, 2.2, .55); }
   hadap(-9.9, 10, 18.6, Math.PI, ['ahwa', 'baju']); hadap(10.3, 29.4, 18.6, Math.PI, ['pulsa']); hadap(-9.9, 9, 52.9, 0, ['sayur']); hadap(9.3, 29.4, 52.9, 0, ['jus', 'alat']);
-  blok(-170, 10, -104, 61.5, { utara: ['', 'baju', 'cukur,sayur'], selatan: ['', '', 'laundry'] }); blok(40, 10, 92, 61.5, { utara: ['kushari,buku', '', 'apotek'], selatan: ['roti', '', ''] });
-  blok(-170, 70.5, -104, 120, { utara: ['', 'alat', ''] }); blok(-96, 70.5, -37, 120, { utara: ['sayur', 'cukur', 'ahwa,jus'] }); blok(-27, 70.5, 32, 120, { utara: ['roti,pulsa', '', 'laundry'] }); blok(40, 70.5, 92, 120, { utara: ['', 'baqala', ''] });
+  blok(-170, 10, -104, 61.5, { utara: ['', 'baju', 'cukur,sayur'], selatan: ['', '', 'laundry'] }); blok(40, 10, 92, 61.5, { utara: ['jus,baju', '', 'apotek'], selatan: ['roti', '', ''] });
+  blok(-170, 70.5, -104, 120, { utara: ['', 'alat', ''] }); blok(-96, 70.5, -37, 120, { utara: ['sayur', 'cukur', 'ahwa,jus'] }); blok(-27, 70.5, 32, 120, { utara: ['roti,pulsa', '', 'laundry'] }); blok(40, 70.5, 92, 120, { utara: ['', 'alat', ''] });
   blok(-170, -68, -82, -10, { selatan: ['', 'apotek', '', 'pulsa,roti', ''] }); blok(-170, -128, -82, -76); blok(-74, -128, -4, -76, { selatan: ['alat', '', 'baju', ''] });
   trotoar(100, 10, 170, 128, 0xc9b088, C.pasir); for (let i = 0; i < 9; i++) B.palem(di(108, 20 + i * 12), padat, acak, 106 + (i % 2) * 5, 20 + i * 12, acak.antara(5, 8)); // lahan kosong di timur
   for (const [z0, z1] of [[14, 60], [70, 118]]) B.pagar(di, padat, [103, z0], [103, z1], 0x8a8f94);
@@ -78,7 +78,7 @@ export function susunKota(papan) {
     for (let i = 0; i < 14; i++) for (const q of [-1, 1]) B.semak(di(60 + q * 8, -47 - i), acak, 60 + q * (9 + i * 1.6), -45, .42); }
 
   // ---------- 5. perabot jalan ----------
-  B.halte(di(-52, 12), padat, papan, -52, 12.6);
+  B.halte(di(-52, 12), padat, papan, -52, 12.6); for (const h of HENTIAN) for (const q of [-1, 1]) if (!(q > 0 && h.x === -52)) B.tandaHentian(di(h.x, q * 10.6), padat, papan, h.x - 1.9, q * 10.6);
   for (const x of [-140, -118, -70, -10, 14, 60, 84, 130]) for (const q of [-1, 1]) if (!(q < 0 && x === 60)) B.lampuJalan(di(x, q * 11), padat, x, q * 10.8, q > 0 ? Math.PI : 0, cahaya); for (const j of JALAN) if (!j.utama) for (let s = j.a + (j.p === -32 ? 33 : 20), n = 0; s < Math.min(j.b, 128); s += 21, n++) { const q = n % 2 ? 1 : -1, l = j.p + q * (j.w / 2 + .5), [x, z] = j.arah === 'h' ? [s, l] : [l, s]; if (JALAN.some(o => o.arah !== j.arah && Math.abs(s - o.p) < o.w / 2 + 2) || x > 101 || (z > 11 && z < 17)) continue; B.lampuJalan(di(x, z), padat, x, z, j.arah === 'h' ? (q > 0 ? Math.PI : 0) : -q * Math.PI / 2, cahaya); }
   for (const [x, z] of [[-24.9, 33.5], [-25, 36.3], [-1, 11.4], [3, 11.5]]) B.meja(di(x, z), padat, acak, x, z);
   for (const [x, z] of [[-37.7, 50], [-26.4, 26.6], [-60, 11], [8, 62], [48, 10.8], [-60, 71.2], [50, -11.2]]) B.tongSampah(di(x, z), padat, acak, x, z); for (const [x, z] of [[-38, 38.5], [-26.2, 52], [-84, 11.2], [20, 10.9], [70, 11], [-10, 60.7], [-70, 60.6], [-50, 71.3], [14, 71.3], [74, 60.6]]) B.pohon(di(x, z), padat, acak, x, z, acak.antara(5.2, 6.4));

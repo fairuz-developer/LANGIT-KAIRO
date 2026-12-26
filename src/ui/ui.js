@@ -27,6 +27,7 @@ export class UI {
       <div id="pesan" role="status" aria-live="polite"></div>
       <section id="bicara" hidden aria-live="polite"></section>
       <main id="judul" hidden></main><div id="buat" hidden></div><div id="panel" hidden></div>
+      <div id="gelap" hidden><p></p></div>
       <div id="muat"><b>Cairo Life</b><span>Menyiapkan kota…</span></div>`;
     this.$ = id => akar.querySelector('#' + id); this.akar = akar; this.tulisan = {}; this.sentuh = false;
   }
@@ -53,6 +54,13 @@ export class UI {
   tenaga(nilai, lelah) { const e = this.$('tenaga'), v = Math.round(nilai); if (this.tulisan.t === v + lelah) return; this.tulisan.t = v + lelah; e.classList.toggle('ada', v < 100); e.classList.toggle('lelah', lelah); e.setAttribute('aria-valuenow', v); e.querySelector('u').style.transform = `scaleX(${v / 100})`; }
   dompet(uang, kenyang) { this.teks('uang', tulisLE(uang)); const v = Math.round(kenyang); if (this.tulisan.k === v) return; this.tulisan.k = v; const e = this.$('kenyang'); e.setAttribute('aria-valuenow', v); e.classList.toggle('kurang', v < 20); e.querySelector('u').style.width = v + '%'; }
   pesan(isi, lama = 3400) { const w = this.$('pesan'); if ([...w.children].some(p => p.textContent === isi)) return; const p = document.createElement('p'); p.textContent = isi; while (w.children.length > 1) w.firstChild.remove(); w.append(p); setTimeout(() => p.classList.add('pergi'), lama); setTimeout(() => p.remove(), lama + 400); }
+
+  bersihkanPesan() { this.$('pesan').innerHTML = ''; }
+  tombolGerak(ya) { this.$('tLari').hidden = this.$('tLompat').hidden = !ya; }
+  tombolLompat(bel) { if (this.tulisan.bel === bel) return; this.tulisan.bel = bel; this.$('tLompat').innerHTML = ikon(bel ? 'bel' : 'lompat') + `<span>${bel ? 'Bel' : 'Lompat'}</span>`; }
+
+  // Layar menghitam sebentar untuk berpindah tempat. saatGelap() dijalankan ketika layar sudah hitam.
+  async gelap(teks, saatGelap) { const e = this.$('gelap'), tidur = d => new Promise(r => setTimeout(r, d)); e.firstChild.textContent = teks; e.hidden = false; await tidur(30); e.classList.add('hitam'); await tidur(420); saatGelap(); await tidur(teks ? 800 : 160); e.classList.remove('hitam'); await tidur(380); e.hidden = true; }
 
   // ---------- percakapan ----------
   bicara({ nama, peran, isi, pilihan, lanjut, tulisanLanjut = 'Lanjut', coret = -1 }) { // satu kalimat, lalu tombol lanjut atau daftar pilihan (coret = nomor pilihan yang dicoret buku)
@@ -94,7 +102,6 @@ export class UI {
       <h3>Kamera</h3><label class="baris"><span>Kepekaan</span><input type="range" name="peka" min="0.3" max="2.5" step="0.1" value="${a.peka}"></label>
       <label class="baris"><span>Balik arah atas-bawah</span><input type="checkbox" name="balikY" ${a.balikY ? 'checked' : ''}></label>
       <label class="baris"><span>Kamera ikut berputar<small>Di layar sentuh, kamera pelan-pelan kembali ke belakang tokoh</small></span><input type="checkbox" name="kameraIkut" ${a.kameraIkut ? 'checked' : ''}></label>
-      ${dariJudul ? '' : `<h3>Waktu</h3><div class="baris"><span>Tunggu sampai</span><div class="pilih">${[[7, 'Pagi'], [12, 'Siang'], [16, 'Sore'], [20, 'Malam']].map(([k, n]) => `<button type="button" data-jam="${k}"><span>${n}</span></button>`).join('')}</div></div>`}
       <div class="kaki"><button type="button" id="layarPenuh">Layar penuh</button>${dariJudul ? '' : '<button type="button" id="keJudul">Simpan dan keluar ke judul</button>'}</div></form>
       ${dariJudul ? '' : `<div data-isi="kenalan"><p class="diri"><b>${aman(data.nama)}</b>${aman(l.nama)}. ${aman(l.isi)}</p>${teman.length ? teman.map(w => `<article><h3>${aman(w.nama)}<span>${w.umur} tahun</span></h3><p>${aman(w.peran)}. ${aman(w.latar)}</p><p>Sifat: ${aman(w.sifat)}.</p><p>${aman(w.tujuan)}</p><small>Bertemu ${kenal[w.id].kali} kali, terakhir hari ke-${kenal[w.id].hari}</small></article>`).join('') : '<p>Kamu belum berkenalan dengan siapa pun. Dekati seseorang dan ajak bicara.</p>'}</div>`}`, lanjut, '', dariJudul ? 'Selesai' : 'Lanjut main');
     const f = e.querySelector('form'); f.addEventListener('submit', v => v.preventDefault()); f.addEventListener('input', v => { const t = v.target, k = t.name; if (k) ubah(k, t.type === 'checkbox' ? t.checked : k === 'mutu' ? t.value : +t.value); });
