@@ -1,5 +1,5 @@
 // Masukan: keyboard, mouse, dan layar sentuh diubah menjadi "niat" yang sama.
-const TOMBOL = { KeyW: 'maju', ArrowUp: 'maju', KeyS: 'mundur', ArrowDown: 'mundur', KeyA: 'kiri', ArrowLeft: 'kiri', KeyD: 'kanan', ArrowRight: 'kanan', ShiftLeft: 'lari', ShiftRight: 'lari', Space: 'lompat', KeyE: 'aksi', KeyC: 'belakang' };
+const TOMBOL = { KeyW: 'maju', ArrowUp: 'maju', KeyS: 'mundur', ArrowDown: 'mundur', KeyA: 'kiri', ArrowLeft: 'kiri', KeyD: 'kanan', ArrowRight: 'kanan', ShiftLeft: 'lari', ShiftRight: 'lari', Space: 'lompat', KeyE: 'aksi', KeyM: 'peta', KeyC: 'belakang' };
 
 export class Masukan {
   constructor(kanvas, lapisSentuh) {

@@ -1,0 +1,32 @@
+// Pencari jalan untuk warga. Kota dibagi petak 1 meter; trotoar dan penyeberangan paling disukai.
+import { BATAS, dalam, diJalan, diZebra, KAMPUS, SETAPAK, TAMAN } from '../dunia/peta.js';
+
+const LEBAR = BATAS.x1 - BATAS.x0, TINGGI = BATAS.z1 - BATAS.z0, TETANGGA = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+const petakX = x => Math.floor(x - BATAS.x0), petakZ = z => Math.floor(z - BATAS.z0);
+
+export class Jalur {
+  constructor(padat) {
+    const n = LEBAR * TINGGI, p = { x: 0, z: 0 }; this.biaya = new Uint8Array(n);
+    for (let j = 0; j < TINGGI; j++) for (let i = 0; i < LEBAR; i++) {
+      const x = BATAS.x0 + i + .5, z = BATAS.z0 + j + .5; p.x = x; p.z = z; padat.dorong(p, .42, .5, 1.7); if (Math.hypot(p.x - x, p.z - z) > .06) continue; // 0 = tertutup
+      const setapak = SETAPAK.some(q => dalam(q, x, z)); this.biaya[j * LEBAR + i] = diJalan(x, z) ? (diZebra(x, z) ? 2 : 14) : (dalam(KAMPUS, x, z) || dalam(TAMAN, x, z)) && !setapak ? 5 : 2;
+    }
+    const asal = this.biaya.slice(); // agak menjauh dari dinding
+    for (let j = 1; j < TINGGI - 1; j++) for (let i = 1; i < LEBAR - 1; i++) { const k = j * LEBAR + i; if (asal[k] && (!asal[k - 1] || !asal[k + 1] || !asal[k - LEBAR] || !asal[k + LEBAR])) this.biaya[k] = asal[k] + 2; }
+    this.g = new Float32Array(n); this.dari = new Int32Array(n); this.cap = new Uint32Array(n); this.tutup = new Uint32Array(n); this.giliran = 0;
+  }
+  bebas(i, j) { return i >= 0 && j >= 0 && i < LEBAR && j < TINGGI ? this.biaya[j * LEBAR + i] : 0; }
+  #terdekat(x, z) { const a = petakX(x), b = petakZ(z); for (let r = 0; r < 9; r++) { let baik = -1, jarak = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && this.bebas(a + i, b + j)) { const d = Math.hypot(BATAS.x0 + a + i + .5 - x, BATAS.z0 + b + j + .5 - z); if (d < jarak) { jarak = d; baik = (b + j) * LEBAR + a + i; } } if (baik >= 0) return baik; } return -1; }
+
+  // Daftar titik dari (x0, z0) ke (x1, z1), atau null kalau tidak ada jalan.
+  cari(x0, z0, x1, z1) {
+    const awal = this.#terdekat(x0, z0), akhir = this.#terdekat(x1, z1); if (awal < 0 || akhir < 0) return null; const { g, dari, cap, tutup, biaya } = this, c = ++this.giliran, ax = akhir % LEBAR, az = Math.floor(akhir / LEBAR), taksir = k => { const dx = Math.abs(k % LEBAR - ax), dz = Math.abs(Math.floor(k / LEBAR) - az); return (Math.max(dx, dz) + .414 * Math.min(dx, dz)) * 2; };
+    const isi = [], nilai = [], tambah = (k, f) => { let i = isi.length; isi.push(k); nilai.push(f); while (i) { const p = (i - 1) >> 1; if (nilai[p] <= f) break; isi[i] = isi[p]; nilai[i] = nilai[p]; i = p; } isi[i] = k; nilai[i] = f; }, ambil = () => { const h = isi[0], k = isi.pop(), f = nilai.pop(), n = isi.length; if (n) { let i = 0; for (;;) { let a = 2 * i + 1; if (a >= n) break; if (a + 1 < n && nilai[a + 1] < nilai[a]) a++; if (nilai[a] >= f) break; isi[i] = isi[a]; nilai[i] = nilai[a]; i = a; } isi[i] = k; nilai[i] = f; } return h; };
+    g[awal] = 0; dari[awal] = -1; cap[awal] = c; tambah(awal, taksir(awal)); let dapat = false;
+    while (isi.length) { const k = ambil(); if (tutup[k] === c) continue; tutup[k] = c; if (k === akhir) { dapat = true; break; } const i = k % LEBAR, j = (k - i) / LEBAR; for (const [di, dj, p] of TETANGGA) { const b = this.bebas(i + di, j + dj); if (!b || (di && dj && (!this.bebas(i + di, j) || !this.bebas(i, j + dj)))) continue; const m = k + di + dj * LEBAR, q = g[k] + b * p; if (tutup[m] !== c && (cap[m] !== c || q < g[m])) { cap[m] = c; g[m] = q; dari[m] = k; tambah(m, q + taksir(m)); } } }
+    if (!dapat) return null; const jejak = []; for (let k = akhir; k >= 0; k = dari[k]) jejak.push(k); jejak.reverse();
+    // diluruskan selama garis lurusnya tidak lebih "mahal" daripada jejak aslinya
+    const titik = k => [BATAS.x0 + k % LEBAR + .5, BATAS.z0 + Math.floor(k / LEBAR) + .5], ongkos = (a, b) => { const [x, z] = titik(a), [u, v] = titik(b), l = Math.hypot(u - x, v - z), n = Math.ceil(l * 2.5); let s = 0; for (let t = 0; t <= n; t++) { const q = this.bebas(petakX(x + (u - x) * t / n), petakZ(z + (v - z) * t / n)); if (!q) return Infinity; s += q; } return s / (n + 1) * l; };
+    const hasil = [titik(jejak[0])]; let i = 0; while (i < jejak.length - 1) { let j = Math.min(jejak.length - 1, i + 40); while (j > i + 1 && ongkos(jejak[i], jejak[j]) > (g[jejak[j]] - g[jejak[i]]) * 1.02 + .3) j--; hasil.push(titik(jejak[j])); i = j; } return hasil;
+  }
+}

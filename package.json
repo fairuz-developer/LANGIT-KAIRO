@@ -1,6 +1,6 @@
 {
-  "name": "langit-kairo",
-  "version": "0.1.0",
+  "name": "cairo-life",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,11 @@
     "preview": "vite preview",
     "uji": "node --test uji/*.test.js"
   },
-  "dependencies": { "three": "0.180.0" },
-  "devDependencies": { "vite": "^8.4.6" }
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "description": "Cairo Life: simulasi kehidupan mahasiswa Indonesia di Mesir"
 }

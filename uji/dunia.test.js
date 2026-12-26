@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { susunDunia } from '../src/dunia/susun.js';
+import { susunKota } from '../src/dunia/nasrCity.js';
+import { TEMPAT, MULAI } from '../src/dunia/peta.js';
 
-test('dunia tersusun dan ukurannya wajar untuk HP', () => {
-  const t = performance.now(), d = susunDunia(); let segitiga = 0, garis = 0; for (const c of d.petak.values()) { segitiga += c.i.length / 3; garis += c.gi.length / 3; }
-  console.log({ ms: Math.round(performance.now() - t), rumah: d.rumah.length, padat: d.tabrakan.jumlah, petak: d.petak.size, segitiga, garis, atap: d.hiasan.atap });
-  assert.ok(d.rumah.length > 80); assert.ok(segitiga + garis < 700000); assert.ok(d.hiasan.atap.length > 0);
+const papan = { n: 0, tambah() { this.n++; } }, kota = susunKota(papan);
+
+test('kota tersusun dan ukurannya wajar untuk HP', () => {
+  let segitiga = kota.lantai.i.length / 3 + kota.jauh.i.length / 3, garis = 0; for (const c of kota.petak.values()) { segitiga += c.i.length / 3; garis += c.gi.length / 3; }
+  console.log({ gedung: kota.gedung.length, padat: kota.padat.jumlah, petak: kota.petak.size, segitiga, garis, papan: papan.n });
+  assert.ok(kota.gedung.length > 40); assert.ok(segitiga + garis < 800000);
 });
+test('semua tempat penting bisa diinjak', () => { for (const [n, t] of Object.entries({ ...TEMPAT, MULAI })) { const p = { x: t.x, z: t.z }; kota.padat.dorong(p, .34, .5, 1.7); assert.ok(Math.hypot(p.x - t.x, p.z - t.z) < .3, `${n} tertutup benda`); } });

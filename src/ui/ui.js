@@ -1,10 +1,13 @@
-// Semua tampilan di atas layar 3D: layar awal, info saat bermain, dan pengaturan.
+// Semua tampilan di atas dunia 3D: judul, info saat bermain, percakapan, peta, dan menu.
 import './gaya.css';
-import { bersihkanNama } from '../save/simpan.js';
+import { LATAR } from '../player/rupa.js';
+import { WARGA } from '../npc/daftar.js';
+import { buatTokoh } from './buatTokoh.js';
+import { Peta } from './peta.js';
 
 const aman = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const IKON = {
-  jeda: '<path d="M8 5v14M16 5v14"/>', lompat: '<path d="M12 20V6M5 12l7-7 7 7"/>', lari: '<path d="M4 6l7 6-7 6M12 6l7 6-7 6"/>', cek: '<path d="M4 12l6 6L20 6"/>', tutup: '<path d="M6 6l12 12M18 6L6 18"/>', tenaga: '<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>',
+  jeda: '<path d="M8.5 5v14M15.5 5v14"/>', lompat: '<path d="M12 19V6M6 11.5L12 5.5l6 6"/>', lari: '<path d="M5 6l6 6-6 6M12.500 6l6 6-6 6"/>', cek: '<path d="M5 12.500l4.500 4.500L19 7"/>', tutup: '<path d="M6 6l12 12M18 6L6 18"/>', tenaga: '<path d="M13 3L6 13.500h5L10.500 21 18 10h-5.500z"/>',
 };
 export const ikon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IKON[n]}</svg>`;
 
@@ -12,60 +15,72 @@ export class UI {
   constructor(akar) {
     akar.innerHTML = `
       <div id="hud" hidden>
-        <div id="tempat"><b id="wilayah"></b><span id="jam"></span></div>
-        <section id="latihan" aria-label="Latihan gerak"></section>
-        <button id="jeda" class="bulat" aria-label="Jeda dan pengaturan">${ikon('jeda')}</button>
-        <div id="tenaga" role="meter" aria-label="Tenaga" aria-valuemin="0" aria-valuemax="100"><i>${ikon('tenaga')}</i><div><u></u></div></div>
-        <p id="petunjuk"></p>
+        <section id="tugas" aria-live="polite"></section>
+        <div id="pojok"><button id="jeda" class="bulat" aria-label="Jeda dan pengaturan">${ikon('jeda')}</button><button id="bukaPeta" aria-label="Buka peta"><canvas id="petaKecil" width="264" height="264"></canvas></button><p id="tempat"><b id="jam"></b><span id="hari"></span><span id="wilayah"></span></p></div>
+        <p id="ajakan" hidden><kbd>E</kbd><span></span></p>
+        <div id="tenaga" role="meter" aria-label="Tenaga lari" aria-valuemin="0" aria-valuemax="100"><i>${ikon('tenaga')}</i><div><u></u></div></div>
       </div>
-      <div id="sentuh" hidden><div id="stik" hidden><i></i></div><button id="tLari" class="bulat">${ikon('lari')}<span>Lari</span></button><button id="tLompat" class="bulat besar">${ikon('lompat')}<span>Lompat</span></button></div>
+      <div id="sentuh" hidden><div id="stik" hidden><i></i></div><button id="tAksi" class="lonjong" hidden></button><button id="tLari" class="bulat" aria-pressed="false">${ikon('lari')}<span>Lari</span></button><button id="tLompat" class="bulat besar">${ikon('lompat')}<span>Lompat</span></button></div>
       <div id="pesan" role="status" aria-live="polite"></div>
-      <main id="awal" hidden></main>
-      <div id="panel" hidden></div>
-      <div id="muat"><b>Langit Kairo</b><span>Menuangkan tinta…</span></div>`;
-    this.$ = id => akar.querySelector('#' + id); this.akar = akar; this.tulisan = {};
+      <section id="bicara" hidden aria-live="polite"></section>
+      <main id="judul" hidden></main><div id="buat" hidden></div><div id="panel" hidden></div>
+      <div id="muat"><b>Cairo Life</b><span>Menyiapkan kota…</span></div>`;
+    this.$ = id => akar.querySelector('#' + id); this.akar = akar; this.tulisan = {}; this.sentuh = false;
   }
+  aturPeta(gedung) { this.peta = new Peta(gedung); }
   teks(id, isi) { if (this.tulisan[id] !== isi) { this.tulisan[id] = isi; this.$(id).textContent = isi; } }
   terapkan(atur) { const g = document.documentElement; g.style.setProperty('--teks', atur.teks); g.classList.toggle('kontras', atur.kontras); }
 
-  // Layar awal: pilih tokoh dan ketik nama
-  layarAwal(data, { pilih, mulai }) {
-    const e = this.$('awal'); let jenis = data.jenis || 'ikhwan'; e.hidden = false; this.$('hud').hidden = this.$('sentuh').hidden = true;
-    e.innerHTML = `<h1>Langit<br>Kairo</h1><form id="diri" autocomplete="off">
-      <fieldset><legend>Pilih tokohmu</legend><div class="dua">${[['ikhwan', 'Ikhwan'], ['akhwat', 'Akhwat']].map(([k, n]) => `<label><input type="radio" name="jenis" value="${k}" ${k === jenis ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
-      <label class="isian">Namamu<input id="nama" type="text" maxlength="14" value="${aman(data.nama || 'Fairuz')}" enterkeyhint="go" spellcheck="false"></label>
-      <p id="salah" role="alert"></p><button class="utama">Masuk ke Kota Lama</button></form>`;
-    const f = this.$('diri'), n = this.$('nama'); f.addEventListener('change', () => { jenis = f.elements.jenis.value; pilih(jenis); }); n.addEventListener('input', () => { this.$('salah').textContent = ''; });
-    f.addEventListener('submit', ev => { ev.preventDefault(); const nama = bersihkanNama(n.value); if (!nama) { this.$('salah').textContent = 'Isi namamu dulu, minimal satu huruf.'; n.focus(); return; } n.blur(); e.hidden = true; mulai({ nama, jenis }); });
+  // ---------- layar judul dan pembuat tokoh ----------
+  layarJudul(data, { lanjut, baru, atur }) {
+    const e = this.$('judul'); for (const n of ['hud', 'sentuh', 'buat']) this.$(n).hidden = true; e.hidden = false;
+    e.innerHTML = `<div><h1>Cairo Life</h1><p>A Thousand Stories in a Foreign Land</p></div><div class="tombol">${data.main ? `<button class="utama" id="jLanjut">Lanjutkan<small>${aman(data.nama)}, hari ke-${data.main.hari}</small></button>` : ''}<button class="${data.main ? 'kedua' : 'utama'}" id="jBaru">Mulai baru</button><button class="kedua" id="jAtur">Pengaturan</button></div>`;
+    this.$('jBaru').onclick = () => { if (data.main && !this.$('jBaru').dataset.yakin) { this.$('jBaru').dataset.yakin = 1; this.$('jBaru').innerHTML = 'Ya, mulai baru<small>Simpanan lama akan diganti</small>'; return; } e.hidden = true; baru(); }; if (data.main) this.$('jLanjut').onclick = () => { e.hidden = true; lanjut(); }; this.$('jAtur').onclick = atur; (this.$('jLanjut') || this.$('jBaru')).focus({ focusVisible: false });
   }
+  layarBuat(data, aksi) { const e = this.$('buat'); e.hidden = false; const tutup = f => v => { e.hidden = true; e.innerHTML = ''; f(v); }; buatTokoh(e, data, { ...aksi, selesai: tutup(aksi.selesai), batal: tutup(aksi.batal) }); }
 
-  mainkan(sentuh) { this.$('hud').hidden = false; this.$('sentuh').hidden = !sentuh; }
-  aturLatihan(latihan, sentuh) {
-    const e = this.$('latihan'), d = latihan.daftar(sentuh), n = latihan.selesai.size; if (n === d.length) { e.hidden = true; return; } e.hidden = false; const kini = d.find(([k]) => !latihan.selesai.has(k))[0];
-    e.innerHTML = `<h2>Latihan gerak <span>${n}/${d.length}</span></h2><ul>${d.map(([k, a, b]) => `<li class="${latihan.selesai.has(k) ? 'beres' : k === kini ? 'kini' : ''}"><i>${latihan.selesai.has(k) ? ikon('cek') : ''}</i><span>${a}${k === kini ? `<small>${b}</small>` : ''}</span></li>`).join('')}</ul>`;
+  // ---------- saat bermain ----------
+  mainkan(sentuh) { this.$('hud').hidden = false; this.aturSentuh(sentuh); }
+  aturSentuh(ya) { this.sentuh = ya; this.$('sentuh').hidden = !ya || this.$('hud').hidden; this.tulisan.ajakan = null; }
+  sembunyikan(ya) { this.$('hud').hidden = ya; this.$('sentuh').hidden = ya || !this.sentuh; }
+  tugas(t, n, semua) { const e = this.$('tugas'); e.hidden = !t; if (t) e.innerHTML = `<h2>Hari pertama <span>${n}/${semua}</span></h2><p><b>${aman(t.judul)}</b>${aman(t.petunjuk)}</p>`; }
+  ajakan(a) { // muncul hanya kalau ada yang bisa dilakukan
+    const k = a ? a.tombol + a.label : ''; if (this.tulisan.ajakan === k) return; this.tulisan.ajakan = k; const e = this.$('ajakan'), b = this.$('tAksi'); e.hidden = !a || this.sentuh; b.hidden = !a || !this.sentuh; if (a) { e.lastElementChild.textContent = `Tekan E untuk ${a.label}`; b.textContent = a.tombol; }
   }
   tenaga(nilai, lelah) { const e = this.$('tenaga'), v = Math.round(nilai); if (this.tulisan.t === v + lelah) return; this.tulisan.t = v + lelah; e.classList.toggle('ada', v < 100); e.classList.toggle('lelah', lelah); e.setAttribute('aria-valuenow', v); e.querySelector('u').style.transform = `scaleX(${v / 100})`; }
-  pesan(isi, lama = 3200) { const p = document.createElement('p'); p.textContent = isi; const w = this.$('pesan'); while (w.children.length > 1) w.firstChild.remove(); w.append(p); setTimeout(() => p.classList.add('pergi'), lama); setTimeout(() => p.remove(), lama + 400); }
+  pesan(isi, lama = 3400) { const w = this.$('pesan'); if ([...w.children].some(p => p.textContent === isi)) return; const p = document.createElement('p'); p.textContent = isi; while (w.children.length > 1) w.firstChild.remove(); w.append(p); setTimeout(() => p.classList.add('pergi'), lama); setTimeout(() => p.remove(), lama + 400); }
 
-  // Menu jeda dan pengaturan
-  menu(data, mutuNama, { lanjut, ubah, waktu, keAwal }) {
-    const e = this.$('panel'), a = data.atur, pilihan = (nama, isi, kini) => `<div class="pilih" role="radiogroup">${isi.map(([k, n]) => `<label><input type="radio" name="${nama}" value="${k}" ${String(k) === String(kini) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
-    e.hidden = false; e.innerHTML = `<form class="kertas" role="dialog" aria-label="Jeda"><header><h2>Jeda</h2><button type="button" id="lanjut" class="utama">Lanjut main</button></header><div class="isi">
-      <h3>Gambar</h3><div class="baris"><span>Mutu grafis<small>Turunkan kalau terasa berat</small></span>${pilihan('mutu', [['rendah', 'Rendah'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']], mutuNama)}</div>
-      <div class="baris"><span>Garis tepi</span>${pilihan('garis', [[0, 'Tanpa'], [1, 'Tebal'], [1.5, 'Ekstra']], a.garis)}</div>
+  // ---------- percakapan ----------
+  bicara({ nama, peran, isi, pilihan, lanjut }) { // satu kalimat, lalu tombol lanjut atau daftar pilihan
+    const e = this.$('bicara'); e.hidden = false; e.innerHTML = `<header><b>${aman(nama)}</b><span>${aman(peran)}</span></header><p>${aman(isi)}</p>${pilihan ? `<ol>${pilihan.map(([t, , sudah], i) => `<li><button data-i="${i}" class="${sudah ? 'sudah' : ''}"><kbd>${i + 1}</kbd><span>${aman(t)}</span></button></li>`).join('')}</ol>` : `<button class="utama" id="bLanjut">Lanjut</button>`}`;
+    this.pilihan = pilihan ? pilihan.map(q => q[1]) : [lanjut]; e.querySelectorAll('[data-i]').forEach(b => (b.onclick = () => this.pilihan[+b.dataset.i]())); if (!pilihan) this.$('bLanjut').onclick = lanjut; e.querySelector('button').focus({ focusVisible: false });
+  }
+  tombolBicara(kode) { if (this.$('bicara').hidden) return false; const n = /^(?:Digit|Numpad)([1-9])$/.exec(kode); if (n) { this.pilihan[n[1] - 1]?.(); return true; } if (kode === 'KeyE' && this.pilihan.length === 1) { this.pilihan[0](); return true; } if (kode === 'ArrowDown' || kode === 'ArrowUp') { const b = [...this.$('bicara').querySelectorAll('button')], i = b.indexOf(document.activeElement); b[(i + (kode === 'ArrowDown' ? 1 : -1) + b.length) % b.length].focus(); return true; } return false; }
+  selesaiBicara() { this.$('bicara').hidden = true; this.$('bicara').innerHTML = ''; }
+
+  // ---------- panel: bacaan, peta, dan menu ----------
+  #panel(judul, isi, tutup, kelas = '', tombol = 'Tutup') { const e = this.$('panel'); e.hidden = false; e.innerHTML = `<div class="kertas ${kelas}" role="dialog" aria-label="${aman(judul)}"><header><h2>${aman(judul)}</h2><button type="button" id="tutupPanel" class="utama">${tombol}</button></header><div class="isi">${isi}</div></div>`; this.saatTutup = tutup; this.$('tutupPanel').onclick = () => this.tutupPanel(); this.$('tutupPanel').focus({ focusVisible: false }); return e; }
+  tutupPanel() { const e = this.$('panel'); if (e.hidden) return; e.hidden = true; e.innerHTML = ''; const f = this.saatTutup; this.saatTutup = null; f?.(); }
+  get panelTerbuka() { return !this.$('panel').hidden; }
+  baca(b, tutup) { this.#panel(b.judul, `${b.harga ? `<table>${b.harga.map(([n, h]) => `<tr><td>${n}</td><td>${h} LE</td></tr>`).join('')}</table>` : ''}${b.isi.map(p => `<p>${aman(p)}</p>`).join('')}`, tutup, 'kecil'); }
+  bukaPeta(p, sasaran, tutup) { const d = this.peta.daftar(); this.#panel('Peta Nasr City', `<div class="petaBesar"><canvas></canvas>${d.map(t => `<i style="left:${t.kiri}%;top:${t.atas}%">${t.no}</i>`).join('')}</div><ol class="legenda">${d.map(t => `<li>${aman(t.nama)}</li>`).join('')}</ol>`, tutup, 'lebar'); this.peta.besar(this.$('panel').querySelector('canvas'), p, sasaran); }
+
+  menu(data, mutuNama, { lanjut, ubah, waktu, keJudul, dariJudul }) {
+    const a = data.atur, pilihan = (nama, isi, kini) => `<div class="pilih" role="radiogroup">${isi.map(([k, n]) => `<label><input type="radio" name="${nama}" value="${k}" ${String(k) === String(kini) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`, kenal = data.main?.kenal || {}, teman = WARGA.filter(w => kenal[w.id]), l = LATAR.find(q => q.id === data.latar);
+    const e = this.#panel(dariJudul ? 'Pengaturan' : 'Jeda', `${dariJudul ? '' : `<nav class="tab"><button type="button" data-tab="atur" aria-current="page">Pengaturan</button><button type="button" data-tab="kenalan">Kenalan (${teman.length})</button></nav>`}
+      <form data-isi="atur"><h3>Gambar</h3><div class="baris"><span>Mutu grafis<small>Turunkan kalau terasa berat</small></span>${pilihan('mutu', [['rendah', 'Rendah'], ['sedang', 'Sedang'], ['tinggi', 'Tinggi']], mutuNama)}</div>
+      <div class="baris"><span>Garis tepi</span>${pilihan('garis', [[0, 'Tanpa'], [1, 'Tipis'], [1.6, 'Tebal']], a.garis)}</div>
       <h3>Tampilan</h3><div class="baris"><span>Ukuran teks</span>${pilihan('teks', [[.9, 'Kecil'], [1, 'Biasa'], [1.2, 'Besar'], [1.4, 'Jumbo']], a.teks)}</div>
       <label class="baris"><span>Kontras tinggi<small>Teks putih di atas hitam pekat</small></span><input type="checkbox" name="kontras" ${a.kontras ? 'checked' : ''}></label>
       <h3>Kamera</h3><label class="baris"><span>Kepekaan</span><input type="range" name="peka" min="0.3" max="2.5" step="0.1" value="${a.peka}"></label>
       <label class="baris"><span>Balik arah atas-bawah</span><input type="checkbox" name="balikY" ${a.balikY ? 'checked' : ''}></label>
       <label class="baris"><span>Kamera ikut berputar<small>Di layar sentuh, kamera pelan-pelan kembali ke belakang tokoh</small></span><input type="checkbox" name="kameraIkut" ${a.kameraIkut ? 'checked' : ''}></label>
-      <h3>Waktu di Kairo</h3><div class="baris"><span>Lompat ke</span><div class="pilih">${[['7', 'Pagi'], ['12', 'Siang'], ['17.3', 'Sore'], ['21', 'Malam']].map(([k, n]) => `<button type="button" data-jam="${k}"><span>${n}</span></button>`).join('')}</div></div>
-      <footer><button type="button" id="layarPenuh">Layar penuh</button><button type="button" id="keAwal">Ganti tokoh atau nama</button></footer></div></form>`;
-    const f = e.querySelector('form'), tutup = g => { e.hidden = true; e.innerHTML = ''; g(); }; f.addEventListener('submit', v => v.preventDefault());
-    f.addEventListener('input', v => { const t = v.target, k = t.name; if (!k) return; ubah(k, t.type === 'checkbox' ? t.checked : k === 'mutu' ? t.value : +t.value); });
-    this.$('lanjut').onclick = () => tutup(lanjut); this.$('keAwal').onclick = () => tutup(keAwal); this.$('layarPenuh').onclick = () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.().catch(() => this.pesan('Browser ini tidak mengizinkan layar penuh.')); };
-    e.querySelectorAll('[data-jam]').forEach(b => b.onclick = () => waktu(+b.dataset.jam)); this.$('lanjut').focus();
+      ${dariJudul ? '' : `<h3>Waktu</h3><div class="baris"><span>Tunggu sampai</span><div class="pilih">${[[7, 'Pagi'], [12, 'Siang'], [16, 'Sore'], [20, 'Malam']].map(([k, n]) => `<button type="button" data-jam="${k}"><span>${n}</span></button>`).join('')}</div></div>`}
+      <div class="kaki"><button type="button" id="layarPenuh">Layar penuh</button>${dariJudul ? '' : '<button type="button" id="keJudul">Simpan dan keluar ke judul</button>'}</div></form>
+      ${dariJudul ? '' : `<div data-isi="kenalan" hidden><p class="diri"><b>${aman(data.nama)}</b>${aman(l.nama)}. ${aman(l.isi)}</p>${teman.length ? teman.map(w => `<article><h3>${aman(w.nama)}<span>${w.umur} tahun</span></h3><p>${aman(w.peran)}. ${aman(w.latar)}</p><p>Sifat: ${aman(w.sifat)}.</p><p>${aman(w.tujuan)}</p><small>Bertemu ${kenal[w.id].kali} kali, terakhir hari ke-${kenal[w.id].hari}</small></article>`).join('') : '<p>Kamu belum berkenalan dengan siapa pun. Dekati seseorang dan ajak bicara.</p>'}</div>`}`, lanjut, '', dariJudul ? 'Selesai' : 'Lanjut main');
+    const f = e.querySelector('form'); f.addEventListener('submit', v => v.preventDefault()); f.addEventListener('input', v => { const t = v.target, k = t.name; if (k) ubah(k, t.type === 'checkbox' ? t.checked : k === 'mutu' ? t.value : +t.value); });
+    e.querySelectorAll('[data-tab]').forEach(b => (b.onclick = () => { e.querySelectorAll('[data-tab]').forEach(q => q.toggleAttribute('aria-current', q === b)); e.querySelectorAll('[data-isi]').forEach(q => (q.hidden = q.dataset.isi !== b.dataset.tab)); })); e.querySelectorAll('[data-jam]').forEach(b => (b.onclick = () => { waktu(+b.dataset.jam); this.tutupPanel(); }));
+    if (!dariJudul) this.$('keJudul').onclick = () => { this.saatTutup = null; this.tutupPanel(); keJudul(); }; this.$('layarPenuh').onclick = () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.().catch(() => this.pesan('Browser ini tidak mengizinkan layar penuh.')); };
   }
-  get menuTerbuka() { return !this.$('panel').hidden; }
-  tutupMenu() { this.$('lanjut')?.click(); }
   gagal(judul, isi) { const m = this.$('muat'); m.hidden = false; m.innerHTML = `<b>${aman(judul)}</b><span>${aman(isi)}</span>`; }
 }

@@ -1,37 +1,57 @@
-// Peta dunia: semua letak penting ada di sini. Satuannya meter.
-// x = timur, z = selatan. Kota Lama di selatan, Bukit Benteng di utara.
-export const DUNIA = { x: 0, z: -4, r: 170 };
-export const BUKIT = { x: 0, z: -108, h: 24, r0: 46, r1: 78, lebar: 1.1 };
-export const ALUN = { x: 0, z: 70, r: 17 };
-export const OASIS = { x: 104, z: 8, r: 17 };
-export const MENARA = { x: 21, z: -126 };           // Menara Naskah, asal tinta ajaib
-export const MULAI = { x: -3, z: 128, arah: Math.PI }; // tempat pemain muncul, menghadap utara
+// Peta Nasr City. Satuannya meter: x = timur, z = selatan.
+export const BATAS = { x0: -158, x1: 158, z0: -128, z1: 134 };
+export const TROTOAR = 2.6, TINGGI_TROTOAR = .15;
 
+// Jalan mendatar (h) atau tegak (v): p = letak, a..b = rentang, w = lebar
 export const JALAN = [
-  { nama: 'Jalan Qasabah', lebar: 11, titik: [[-6, 156], [-4, 120], [3, 95], [0, 70], [-3, 45], [4, 20], [6, 0]] },
-  { nama: 'Lorong Barat', lebar: 6.5, titik: [[-4, 120], [-40, 112], [-62, 92], [-60, 66], [-42, 48], [-3, 45]] },
-  { nama: 'Lorong Timur', lebar: 6.5, titik: [[3, 95], [30, 98], [56, 88], [66, 64], [52, 40], [28, 30], [3, 27]] },
-  { nama: 'Gang Merpati', lebar: 5, titik: [[-60, 66], [-30, 72], [0, 70]] },
-  { nama: 'Gang Tembaga', lebar: 5, titik: [[66, 64], [34, 66], [0, 70]] },
-  { nama: 'Gang Kertas', lebar: 5, titik: [[30, 98], [36, 124], [-5, 136]] },
-  { nama: 'Gang Lentera', lebar: 5, titik: [[-40, 112], [-38, 134], [-5, 136]] },
+  { nama: 'Jalan An-Nahhas', arah: 'h', p: 0, a: -258, b: 258, w: 20, utama: true },
+  { nama: 'Jalan Suq', arah: 'h', p: 66, a: -175, b: 100, w: 9 },
+  { nama: 'Jalan Madrasah', arah: 'h', p: 124, a: -175, b: 100, w: 8 },
+  { nama: 'Jalan Utara', arah: 'h', p: -72, a: -175, b: -8, w: 8 },
+  { nama: 'Gang Satu', arah: 'v', p: -100, a: 0, b: 150, w: 8 },
+  { nama: 'Jalan Hayy Asyir', arah: 'v', p: -32, a: 0, b: 150, w: 10 },
+  { nama: 'Gang Dua', arah: 'v', p: 36, a: 0, b: 150, w: 8 },
+  { nama: 'Gang Tiga', arah: 'v', p: 96, a: 0, b: 128, w: 8 },
+  { nama: 'Jalan Taman', arah: 'v', p: -78, a: -150, b: 0, w: 8 },
 ];
 
-// Jalan naik ke benteng: [x, z, tinggi]
-export const NAIK = [
-  { nama: 'Jalan Kereta', lebar: 7, titik: [[6, 0, 0], [22.8, -30.7, 0], [39.9, -45.2, 2.5], [52.9, -59.9, 6.5], [59, -77, 12], [60, -93.4, 17.5], [57, -108, 22], [44, -108, 24]] },
-  { nama: 'Tangga Benteng', lebar: 6, titik: [[6, 0, 0], [0, -14, 0], [0, -61, 24], [0, -70, 24]] },
+// Penyeberangan: [x, z, lebar x, lebar z]
+export const ZEBRA = [[-41, 0, 3, 20], [60, 0, 3, 20], [-32, 15, 10, 3], [-32, 57, 10, 3], [-42, 66, 3, 9]];
+
+// Kawasan berpagar atau terbuka: [x0, z0, x1, z1]
+export const KAMPUS = [2, -122, 132, -13];
+export const TAMAN = [-72, -66, -8, -13];
+// Jalan setapak di taman dan kampus: [x0, z0, x1, z1]
+export const SETAPAK = [
+  [-52, -65, -48, -12], [-71, -32, -9, -28.5], [-40, -29, -9, -16],
+  [53, -78, 67, -10.5], [24, -58, 100, -46], [20, -72, 30, -44], [90, -72, 100, -40], [40, -80, 80, -72],
 ];
 
-// Bentuk kota: dipakai untuk meratakan tanah
-export const KOTA = { x0: -84, x1: 88, z0: 4, z1: 162 };
+// Tempat yang dikenal permainan. Dipakai NPC, penunjuk arah, dan peta kecil.
+export const TEMPAT = {
+  rumah: { nama: 'Imarah 14', x: -47, z: 60.2, arah: 0 },
+  warung: { nama: 'Warung Nusantara', x: -26.1, z: 41, arah: -Math.PI / 2 },
+  baqala: { nama: 'Baqala An-Nur', x: -38, z: 28.6, arah: Math.PI / 2 },
+  buku: { nama: 'Toko Buku Al-Fikr', x: -26.1, z: 21, arah: -Math.PI / 2 },
+  halte: { nama: 'Halte An-Nahhas', x: -52, z: 12.2, arah: Math.PI },
+  gerbang: { nama: 'Gerbang Kampus', x: 60, z: -11.4, arah: 0 },
+  fakultas: { nama: 'Fakultas', x: 60, z: -73, arah: 0 },
+  perpus: { nama: 'Perpustakaan', x: 32, z: -58, arah: Math.PI / 2 },
+  kelas: { nama: 'Gedung Kuliah', x: 88, z: -52, arah: -Math.PI / 2 },
+  pelataran: { nama: 'Pelataran Kampus', x: 60, z: -44, arah: 0 },
+  taman: { nama: 'Taman Hayy Asyir', x: -50, z: -30, arah: 0 },
+  masjid: { nama: 'Masjid Ar-Rahmah', x: -24, z: -28.5, arah: 0 },
+  lapangan: { nama: 'Lapangan Bola', x: -60, z: -50, arah: 0 },
+};
+export const MULAI = { x: -48.6, z: 60.5, arah: Math.PI / 2 };
 
-export function namaWilayah(x, z, y = 0) {
-  const d = Math.hypot((x - BUKIT.x) / BUKIT.lebar, z - BUKIT.z);
-  if (d < 50 && y > 18) return 'Benteng Tua';
-  if (d < 86) return 'Bukit Benteng';
-  if (Math.hypot(x - ALUN.x, z - ALUN.z) < ALUN.r + 1) return 'Alun-Alun Qalam';
-  if (Math.hypot(x - OASIS.x, z - OASIS.z) < OASIS.r + 12) return 'Oasis Timur';
-  if (x > KOTA.x0 && x < KOTA.x1 && z > 6 && z < KOTA.z1) return 'Kota Lama';
-  return 'Padang Pasir';
+export const dalam = ([x0, z0, x1, z1], x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+export function namaWilayah(x, z) {
+  if (dalam(KAMPUS, x, z)) return 'Kampus Al-Azhar';
+  if (dalam(TAMAN, x, z)) return 'Taman Hayy Asyir';
+  const j = JALAN.find(j => (j.arah === 'h' ? Math.abs(z - j.p) < j.w / 2 + TROTOAR && x > j.a && x < j.b : Math.abs(x - j.p) < j.w / 2 + TROTOAR && z > j.a && z < j.b));
+  return j ? j.nama : z > 0 ? 'Hayy Asyir' : 'Nasr City';
 }
+// Badan jalan (bukan trotoar) pada titik ini?
+export const diJalan = (x, z) => JALAN.some(j => (j.arah === 'h' ? Math.abs(z - j.p) < j.w / 2 && x > j.a && x < j.b : Math.abs(x - j.p) < j.w / 2 && z > j.a && z < j.b));
+export const diZebra = (x, z) => ZEBRA.some(([a, b, w, d]) => Math.abs(x - a) < w / 2 && Math.abs(z - b) < d / 2);
