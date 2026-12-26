@@ -23,15 +23,16 @@ export class Urusan {
   // maju = Kemajuan (untuk melihat perkara yang sudah tamat)
   constructor(maju) { this.maju = maju; this.kunci = ''; this.isi = []; this.beres = new Set(maju.beres); }
 
-  // Daftar urusan untuk bagian hari ini. Benihnya tetap, jadi memuat ulang halaman tidak mengubah isinya
-  susun(hari, bagian) {
+  // Daftar urusan untuk bagian hari ini. Benihnya tetap, jadi memuat ulang halaman tidak mengubah isinya.
+  // tahan(u) = urusan lama yang jangan dihapus dulu, misalnya yang sedang dituju pemain. Urusan baru sejenis menunggu giliran berikutnya
+  susun(hari, bagian, tahan = () => false) {
     const kunci = `${hari}-${bagian}`; if (kunci === this.kunci) return false; this.kunci = kunci; const b = BAGIAN.indexOf(bagian), acak = acakBerbenih(hari * 37 + b * 11 + 5), isi = [], tamat = new Set(this.maju.tamat);
     for (let i = 0; i < 12; i++) acak(); // benih yang berdekatan jadi lebih beragam
     const kelompok = [0, 1, 2], sekarang = b === 3 ? 1 : 2; kelompok.sort(() => acak() - .5); // tiap kelompok memakai dua pemeran yang berbeda
     for (const g of kelompok.slice(0, sekarang)) { const semua = PERKARA.filter(p => p.siapa[0] === g * 2), baru = semua.filter(p => !tamat.has(p.id)), p = acak.pilih(baru.length ? baru : semua), t = TEMPAT_PERKARA[g][(hari + b + g) % 4]; isi.push({ id: `${kunci}-p${g}`, jenis: 'perkara', perkara: p, judul: p.judul, x: t[0], z: t[1], arah: t[2], exp: baru.length ? 45 : 20 }); }
     if (b !== 0 || hari > 1) { const bos = this.maju.jumlah.laga >= 3 && this.maju.jumlah.bos === 0 && b >= 2, t = bos ? { nama: 'tanah lapang di balik kota tua', x: -124, z: -104 } : TEMPAT_LAGA[(hari * 3 + b) % TEMPAT_LAGA.length]; isi.push({ id: `${kunci}-l`, jenis: bos ? 'bos' : 'laga', judul: bos ? 'Karkur, kepala komplotan' : 'Tas direbut haromi', tempat: t.nama, x: t.x, z: t.z, jumlah: bos ? 2 : Math.min(3, 2 + Math.floor(this.maju.jumlah.laga / 2)), exp: bos ? 160 : 55 }); }
     if (b !== 3) { const i = Math.floor(acak() * TEMPAT_ANTAR.length); let j = Math.floor(acak() * TEMPAT_ANTAR.length); while (j === i || Math.hypot(TEMPAT_ANTAR[i].x - TEMPAT_ANTAR[j].x, TEMPAT_ANTAR[i].z - TEMPAT_ANTAR[j].z) < 45) j = (j + 1) % TEMPAT_ANTAR.length; const a = TEMPAT_ANTAR[i], c = TEMPAT_ANTAR[j], jarak = Math.hypot(a.x - c.x, a.z - c.z); isi.push({ id: `${kunci}-a`, jenis: 'antar', judul: `Antar ke ${c.nama}`, barang: a.barang, dari: a, ke: c, x: a.x, z: a.z, upah: 15 + Math.round(jarak / 25) * 5, waktu: Math.round(jarak / 2.4 + 35), exp: 30 }); }
-    this.isi = isi.filter(u => !this.beres.has(u.id)); return true;
+    const jenis = u => u.id.split('-').pop(), lama = this.isi.filter(tahan); this.isi = [...lama, ...isi.filter(u => !this.beres.has(u.id) && !lama.some(q => jenis(q) === jenis(u)))]; return true;
   }
   selesai(u) { this.beres.add(u.id); this.maju.beres.push(u.id); this.isi = this.isi.filter(q => q !== u); if (u.jenis === 'perkara' && !this.maju.tamat.includes(u.perkara.id)) this.maju.tamat.push(u.perkara.id); }
 }

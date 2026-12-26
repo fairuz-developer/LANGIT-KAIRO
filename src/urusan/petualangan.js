@@ -45,7 +45,7 @@ export class Petualangan {
   bantu(exp) { this.maju.jumlah.warga++; this.maju.ubahMood(9); this.exp(exp * (this.maju.jurusan === 'ushuluddin' ? 1.2 : 1)); this.target('warga', 1); }
   suasana(n) { this.maju?.ubahMood(n); }
   makan() { this.maju.ubahMood(9); this.maju.nyawa = Math.min(this.maju.maksNyawa, this.maju.nyawa + 25); }
-  #hari() { const { waktu } = this.g; this.maju.gantiHari(waktu.hari); if (this.urusan.susun(waktu.hari, waktu.bagian) && this.lacak && !this.urusan.isi.some(u => u.id === this.lacak)) this.lacak = null; if (this.hariPeti !== waktu.hari) { this.hariPeti = waktu.hari; for (const p of this.penanda.peti) p.visible = true; for (const t of this.tuktuk) if (t !== this.setir && t.sewa !== waktu.hari) t.sewa = 0; } }
+  #hari() { const { waktu } = this.g; this.maju.gantiHari(waktu.hari); if (this.urusan.susun(waktu.hari, waktu.bagian, u => u.id === this.lacak || u === this.arena || jarak(u, this.g.pemain) < 60) && this.lacak && !this.urusan.isi.some(u => u.id === this.lacak)) this.lacak = null; if (this.hariPeti !== waktu.hari) { this.hariPeti = waktu.hari; for (const p of this.penanda.peti) p.visible = true; for (const t of this.tuktuk) if (t !== this.setir && t.sewa !== waktu.hari) t.sewa = 0; } }
 
   // ---------- badan tokoh sementara ----------
   #badan(kunci, rupa) { const b = this.boneka.get(kunci); if (b) return b; if (!this.antreBoneka.some(q => q[0] === kunci)) this.antreBoneka.push([kunci, rupa]); return null; }
@@ -168,7 +168,7 @@ export class Petualangan {
     // benda yang dibawa
     const S = L.sandal; D.sandal.visible = !!S; if (S) { D.sandal.position.set(S.x, S.y, S.z); D.sandal.rotation.set(S.t * 17, S.t * 9, 0); } D.paket.visible = !!this.antar && !this.setir && s !== 'naik'; if (D.paket.visible) { D.paket.position.set(p.x + Math.sin(p.arah) * .34, p.y + 1.08, p.z + Math.cos(p.arah) * .34); D.paket.rotation.y = p.arah; }
     // penunjuk jalan dan tanda
-    const t = this.sasaran(); this.#jalan(dt, main && t && jarak(t, p) > 5 ? t : null); if (this.tujuan && jarak(this.tujuan, p) < 4) { this.tujuan = null; ui.pesan('Kamu sampai di tujuan.', 2200); } D.perbarui(dt); D.aturPanah(this.rute, p); this.#tanda(t, s); this.#layar(dt, hati);
+    const t = this.sasaran(); this.#jalan(dt, main && t && jarak(t, p) > 5 ? t : null); { const naik = this.setir || this.g.bersepeda(), d = t && !this.tujuan && !this.penumpang ? jarak(t, p) : 99; if (d > 14) this.sudahSampai = false; else if (main && naik && d < (this.setir ? 9 : 5) && !this.sudahSampai) { this.sudahSampai = true; ui.pesan('Kamu sudah sampai. Turun dulu untuk melanjutkan.', 4200); } } if (this.tujuan && jarak(this.tujuan, p) < 4) { this.tujuan = null; ui.pesan('Kamu sampai di tujuan.', 2200); } D.perbarui(dt); D.aturPanah(this.rute, p); this.#tanda(t, s); this.#layar(dt, hati);
   }
   celoteh(o) { const lokal = o.rupa.jubah || (o.rupa.jk === 'P' && o.rupa.baju === 1 && o.rupa.rambut === 2); return pilih(lokal ? LOKAL(this.pr, this.g.waktu.bagian) : PELAJAR); }
   #tanda(t, s) {
