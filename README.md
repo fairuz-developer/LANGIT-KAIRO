@@ -22,7 +22,9 @@ Untuk mencoba di HP: sambungkan HP ke Wi-Fi yang sama, lalu buka alamat "Network
 | Jalan | W A S D atau panah | geser di sisi kiri layar |
 | Kamera | geser tetikus | geser di sisi kanan layar |
 | Lari, lompat | Shift, Spasi | tombol Lari, Lompat |
-| Bicara, duduk, baca | E | tombol yang muncul |
+| Bicara, duduk, baca, naik, turun | E | tombol yang muncul |
+| Tas | I | tombol jeda, lalu Tas |
+| Bel sepeda | Spasi saat bersepeda | tombol Bel |
 | Peta, jeda | M, Esc | ketuk peta, tombol jeda |
 
 ## Isi folder `src`
@@ -33,7 +35,13 @@ Untuk mencoba di HP: sambungkan HP ke Wi-Fi yang sama, lalu buka alamat "Network
 | `dunia` | kota Nasr City, bangunan, papan nama, langit, peta, dan batas tabrakan |
 | `player` | gerak pemain, serta pembuat tokoh: `muka` (ciri wajah), `lukis` (gambar wajah dan kain), `kepala`, `pakaian`, `tubuh`, `gerakTubuh` |
 | `npc` | daftar warga, jadwal, jalur jalan, dan cara menampilkannya |
-| `kendaraan` | bentuk mobil dan lalu lintas |
+| `kendaraan` | bentuk mobil, lalu lintas, mikrobus dan taksi yang bisa dinaiki, serta sepeda |
+| `ekonomi` | dompet: uang masuk, uang keluar, dan catatannya |
+| `kebutuhan` | rasa kenyang |
+| `toko`, `inventory` | daftar barang dan harga, cara membeli, dan isi tas |
+| `kuliah` | mata kuliah, jadwal, soal, nilai, dan ruang kelas |
+| `hidup` | menyatukan uang, tas, kenyang, dan kuliah supaya bisa disimpan bersama |
+| `audio` | `racikan` menghitung bunyinya, `suara` memutarnya menurut jarak dan arah |
 | `kamera` | kamera di belakang tokoh dan kamera percakapan |
 | `interaksi`, `dialog` | ajakan "Tekan E", percakapan, dan pilihan jawaban |
 | `waktu` | jam, hari, dan bagian hari |
@@ -48,13 +56,13 @@ Tambahkan satu baris di `src/npc/daftar.js` dan percakapannya di `src/dialog/per
 ## Rencana
 
 - [x] Fase 2, purwarupa inti: gerak, kamera, interaksi, kota, warga, waktu
-- [ ] Fase 3, simulasi hidup: kebutuhan, uang, belanja, kuliah, kerja
-- [ ] Fase 4, dunia dan sosial: wilayah lain, angkutan, pertemanan
+- [ ] Fase 3, simulasi hidup: rasa kenyang, uang, belanja, dan kuliah sudah ada; kerja dan tempat tinggal belum
+- [ ] Fase 4, dunia dan sosial: mikrobus, taksi, dan sepeda sudah ada; metro, wilayah lain, dan pertemanan belum
 - [ ] Fase 5, isi: cerita utama enam bab dan acara
 - [ ] Fase 6, perapian dan rilis
 
-Belum ada: suara, naik kendaraan, uang, dan belanja.
+Belum ada: musik, kerja paruh waktu, isi kamar, dan wilayah di luar Nasr City.
 
 ## Lisensi aset
 
-Semua model, gambar wajah, dan corak dibuat langsung oleh kode di repo ini. Lisensi huruf ada di folder huruf masing-masing.
+Semua model, gambar wajah, corak, dan suara dibuat langsung oleh kode di repo ini. Lisensi huruf ada di folder huruf masing-masing.
