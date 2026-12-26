@@ -1,6 +1,6 @@
 # Cairo Life
 
-*A Thousand Stories in a Foreign Land.* Game simulasi kehidupan mahasiswa Indonesia di Mesir, dunia terbuka 3D bergaya anime semi-realistis. Dimainkan di browser HP maupun komputer.
+*A Thousand Stories in a Foreign Land.* Game simulasi kehidupan mahasiswa Indonesia di Mesir, dunia terbuka 3D bergaya semi-realistis dengan cahaya hangat dan kota tua Darrasah. Dimainkan di browser HP maupun komputer.
 
 ## Menjalankan
 
@@ -21,9 +21,13 @@ Untuk mencoba di HP: sambungkan HP ke Wi-Fi yang sama, lalu buka alamat "Network
 |---|---|---|
 | Jalan | W A S D atau panah | geser di sisi kiri layar |
 | Kamera | geser tetikus | geser di sisi kanan layar |
-| Lari, lompat | Shift, Spasi | tombol Lari, Lompat |
+| Lari, lompat | Shift, Spasi | geser stik sampai tepi, tombol Lompat |
+| Pukul, melesat | J atau klik kiri, Q | tombol merah, tombol panah |
+| Lempar sandal, hentakan | F, R | tombol sandal, tombol petir |
+| Tuktuk: memacu, klakson, radio | Shift, Spasi, F | tombol merah, klakson, not musik |
+| Ponsel | P | tombol ponsel di kanan atas |
 | Bicara, duduk, baca, naik, turun | E | tombol yang muncul |
-| Tas | I | tombol jeda, lalu Tas |
+| Tas | I | tombol tas di kanan atas |
 | Bel sepeda | Spasi saat bersepeda | tombol Bel |
 | Peta, jeda | M, Esc | ketuk peta, tombol jeda |
 
@@ -31,22 +35,25 @@ Untuk mencoba di HP: sambungkan HP ke Wi-Fi yang sama, lalu buka alamat "Network
 
 | Folder | Isinya |
 |---|---|
-| `inti` | alat dasar: bahan gambar, pencetak bentuk, mutu grafis, tombol dan sentuhan |
-| `dunia` | kota Nasr City, bangunan, papan nama, langit, peta, dan batas tabrakan |
+| `inti` | alat dasar: `corak` (batu, bata, aspal), `bahan` (cara benda terkena cahaya), `cetak` (pencetak bentuk), `grafis` (mutu), tombol dan sentuhan |
+| `dunia` | kota Nasr City, `kotaTua` (Darrasah), `perabot` jalan, daun gugur, `teduh` (bayangan lembut), `penanda` (tiang cahaya, panah kuning, peti), langit, peta, dan batas tabrakan |
 | `player` | gerak pemain, serta pembuat tokoh: `muka` (ciri wajah), `lukis` (gambar wajah dan kain), `kepala`, `pakaian`, `tubuh`, `gerakTubuh` |
 | `npc` | daftar warga, jadwal, jalur jalan, dan cara menampilkannya |
-| `kendaraan` | bentuk mobil, lalu lintas, mikrobus dan taksi yang bisa dinaiki, serta sepeda |
+| `kendaraan` | bentuk mobil, lalu lintas, mikrobus dan taksi yang bisa dinaiki, sepeda, serta `tuktuk` yang bisa disetir |
+| `urusan` | urusan warga: `perkara` yang ditengahi, `urusan` (yang muncul tiap bagian hari), dan `petualangan` yang menyatukan urusan, laga, dan tuktuk |
+| `laga` | melawan haromi: aturan pukulan dan cara menampilkannya |
+| `kemajuan` | level, EXP, kekuatan, jurusan, lencana, pakaian, dan lembar buku harian |
 | `ekonomi` | dompet: uang masuk, uang keluar, dan catatannya |
 | `kebutuhan` | rasa kenyang |
 | `toko`, `inventory` | daftar barang dan harga, cara membeli, dan isi tas |
 | `kuliah` | mata kuliah, jadwal, soal, nilai, dan ruang kelas |
 | `hidup` | menyatukan uang, tas, kenyang, dan kuliah supaya bisa disimpan bersama |
-| `audio` | `racikan` menghitung bunyinya, `suara` memutarnya menurut jarak dan arah |
+| `audio` | `racikan` menghitung bunyinya, `radio` tiga lagu untuk tuktuk, `suara` memutarnya menurut jarak dan arah |
 | `kamera` | kamera di belakang tokoh dan kamera percakapan |
 | `interaksi`, `dialog` | ajakan "Tekan E", percakapan, dan pilihan jawaban |
 | `waktu` | jam, hari, dan bagian hari |
 | `quest` | tugas pengantar hari pertama |
-| `ui` | menu, pembuat tokoh, peta, dan pengaturan |
+| `ui` | menu, pembuat tokoh, peta, `ponsel`, dan `lapis` (label dan balon kata yang melayang di atas dunia) |
 | `save` | penyimpanan di browser |
 
 ## Menambah warga
@@ -57,11 +64,11 @@ Tambahkan satu baris di `src/npc/daftar.js` dan percakapannya di `src/dialog/per
 
 - [x] Fase 2, purwarupa inti: gerak, kamera, interaksi, kota, warga, waktu
 - [ ] Fase 3, simulasi hidup: rasa kenyang, uang, belanja, dan kuliah sudah ada; kerja dan tempat tinggal belum
-- [ ] Fase 4, dunia dan sosial: mikrobus, taksi, dan sepeda sudah ada; metro, wilayah lain, dan pertemanan belum
+- [ ] Fase 4, dunia dan sosial: mikrobus, taksi, sepeda, tuktuk, urusan warga, haromi, dan wilayah Darrasah sudah ada; metro, wilayah lain, dan pertemanan belum
 - [ ] Fase 5, isi: cerita utama enam bab dan acara
 - [ ] Fase 6, perapian dan rilis
 
-Belum ada: musik, kerja paruh waktu, isi kamar, dan wilayah di luar Nasr City.
+Belum ada: tawar-menawar, kirim hadiah ke rumah, kerja paruh waktu, isi kamar, dan metro.
 
 ## Lisensi aset
 

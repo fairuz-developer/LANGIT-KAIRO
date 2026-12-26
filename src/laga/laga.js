@@ -4,7 +4,7 @@ import { bedaSudut, dekati } from '../inti/mat.js';
 
 export const PUKULAN = [{ lama: .34, kena: .13, sakit: 11, dorong: 2.6 }, { lama: .34, kena: .13, sakit: 13, dorong: 2.8 }, { lama: .52, kena: .22, sakit: 24, dorong: 7.5 }];
 const JANGKAU = 1.75, LEBAR = 1.15;
-export const JENIS_MUSUH = { haromi: { nyawa: 58, laju: 4, sakit: 8, ancang: .55, jeda: 1.5 }, bos: { nyawa: 230, laju: 3.5, sakit: 15, ancang: .72, jeda: 1.25, bos: true } };
+export const JENIS_MUSUH = { haromi: { nyawa: 76, laju: 4.2, sakit: 8, ancang: .52, jeda: 1.15 }, bos: { nyawa: 230, laju: 3.5, sakit: 15, ancang: .72, jeda: 1.25, bos: true } };
 
 export class Laga {
   constructor(padat, acak = Math.random) { this.padat = padat; this.acak = acak; this.musuh = []; this.sandal = null; this.kabar = []; this.runtun = 0; this.sisaRuntun = 0; this.pukulan = null; this.antre = 0; this.kebal = 0; this.jeda = { lesat: 0, sandal: 0, hentak: 0 }; this.kali = { pukul: 1, lesat: 1, sandal: 1, hentak: 0 }; this.gaya = null; this.beruntun = 0; this.lamaBeruntun = 0; }
@@ -28,7 +28,8 @@ export class Laga {
 
   #kena(m, sakit, dx, dz, dorong, op = {}) {
     const l = Math.hypot(dx, dz) || 1, berat = m.J.bos ? .35 : 1; m.nyawa -= sakit; m.sakit = 1; m.vx += dx / l * dorong * berat; m.vz += dz / l * dorong * berat; this.beruntun++; this.lamaBeruntun = 2.2; const kalah = m.nyawa <= 0;
-    if (kalah) { m.hidup = false; m.nyawa = 0; m.keadaan = 'jatuh'; m.t = 0; } else if (!m.J.bos || dorong > 6 || m.keadaan !== 'ancang') { m.keadaan = dorong > 6 && !m.J.bos ? 'roboh' : 'kena'; m.t = 0; } this.catat('kena', { x: m.x, y: m.y, z: m.z, keras: op.keras ?? dorong > 6, kalah, bos: !!m.J.bos, sakit: Math.round(sakit) });
+    if (kalah) { m.hidup = false; m.nyawa = 0; m.keadaan = 'jatuh'; m.t = 0; } else if (dorong > 6 || !(m.keadaan === 'pukul' || (m.keadaan === 'ancang' && (m.J.bos || m.t > .2)))) { // pukulan ringan tidak menghentikan musuh yang sudah mengayun: menghindarlah
+      m.keadaan = dorong > 6 && !m.J.bos ? 'roboh' : 'kena'; m.t = 0; } this.catat('kena', { x: m.x, y: m.y, z: m.z, keras: op.keras ?? dorong > 6, kalah, bos: !!m.J.bos, sakit: Math.round(sakit) });
   }
 
   // ---------- satu langkah. p = pemain, luka(n) dipanggil kalau pemain terkena ----------
