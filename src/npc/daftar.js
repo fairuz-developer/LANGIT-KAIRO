@@ -5,8 +5,8 @@ import { KAMPUS } from '../dunia/peta.js';
 export const TITIK = {
   rumah14: [-47, 60, 0], rumahBarat: [-60, 60.4, 0], rumahSelatan: [-66, 71.4, Math.PI], rumahTimur: [0, 60.4, 0], rumahKampus: [70, 60.4, 0],
   depan14: [-44.6, 60.2, .3], simpang: [-37.9, 58.8, 1.2],
-  warung: [-26.2, 42.6, -Math.PI / 2], warungTamu: [-26.4, 39.4, -.3], warungTamu2: [-26, 38, Math.PI + .3], kushari: [-26.3, 31.2, -Math.PI / 2], baqala: [-38, 29, Math.PI / 2], baqalaTamu: [-37.8, 26.6, -.4], sayur: [-2, 61, 0], buku: [-26.3, 21.6, -1.2],
-  gerbang: [55.8, -11.4, 0], pelataran: [57.6, -45, .8], pelataran2: [59.2, -43.8, -2.3], perpus: [27.4, -56, 1.4], perpus2: [27.6, -60.6, 1.9], kelas: [93.6, -53.4, -1.4], kelas2: [93.4, -58, -1.8], fakultas: [55.6, -74.6, .2],
+  warung: [-26.2, 42.6, -Math.PI / 2], warungTamu: [-26.4, 39.4, -.3], warungTamu2: [-26, 38, Math.PI + .3], kushari: [-26.3, 31.2, -Math.PI / 2], baqala: [-38, 29, Math.PI / 2], baqalaTamu: [-37.8, 26.6, -.4], sayur: [-2, 61, 0], lapaksayur: [1.4, 60.7, 0], buku: [-26.3, 21.6, -1.2], kasirbuku: [-25.8, 18.6, -Math.PI / 2],
+  gerbang: [55.8, -11.4, 0], pelataran: [57.6, -45, .8], pelataran2: [59.2, -43.8, -2.3], perpus: [27.4, -56, 1.4], perpus2: [27.6, -60.6, 1.9], kelas: [93.6, -53.4, -1.4], kelas2: [93.4, -58, -1.8], kelas3: [94.2, -49.4, -1.2], fakultas: [55.6, -74.6, .2], fakultas2: [64.6, -74.4, -.3], perpus3: [28, -52.6, 1.2],
   masjid: [-26.4, -28, .3], masjid2: [-20, -27.6, -.3], taman: [-50, -30.4, .5], lapangan: [-56.4, -47, -1.4], lapangan2: [-58, -50.6, -.4],
   bangkuTaman: [-54.4, -27, 0], bangkuTaman2: [-45.5, -27, 0], bangkuTaman3: [-52.8, -20, Math.PI / 2], bangkuKampus: [53.9, -23.7, Math.PI / 2], bangkuKampus2: [66.1, -31.2, -Math.PI / 2],
 };
@@ -36,6 +36,12 @@ export const WARGA = [
     rupa: { wajah: 4, mata: 4, alis: 2, hidung: 4, mulut: 4, iris: 1, sidik: 121, senyum: .7, jk: 'P', kulit: 1, rambut: 2, warnaRambut: 7, baju: 1, warnaBaju: 7, badan: 2, tinggi: 0, tas: false, tua: true }, jadwal: [[0, 'rumah14', 'pulang'], [8, 'sayur', 'diam'], [10, 'baqalaTamu', 'bicara'], [12, 'rumah14', 'pulang'], [16, 'bangkuTaman', 'duduk'], [18.2, 'rumah14', 'pulang']] },
   { id: 'karim', nama: 'Karim', umur: 19, peran: 'Penjaga kedai kushari', latar: 'Anak bungsu Umm Karim, bekerja sambil menabung.', sifat: 'lincah, jahil, pekerja keras', tujuan: 'Ingin membuka kedai kushari sendiri.',
     rupa: { wajah: 0, mata: 0, alis: 4, hidung: 0, mulut: 2, iris: 1, sidik: 132, senyum: .6, jk: 'L', kulit: 2, rambut: 2, baju: 3, warnaBaju: 3, warnaBawah: 0, badan: 0, tinggi: 1, tas: false }, jadwal: [[0, 'rumah14', 'pulang'], [9, 'kushari', 'jaga'], [16, 'lapangan', 'diam'], [18, 'kushari', 'jaga'], [23, 'rumah14', 'pulang']] },
+  { id: 'mariam', nama: 'Dr. Mariam Adel', umur: 39, peran: 'Dosen Bahasa Arab', latar: 'Lahir di Iskandariah dan pernah mengajar pelajar asing di empat negara.', sifat: 'sabar, jenaka, tidak suka hafalan kosong', tujuan: 'Ingin menulis kamus kecil untuk pelajar Asia Tenggara.',
+    rupa: { wajah: 0, mata: 2, alis: 1, hidung: 4, mulut: 4, iris: 2, sidik: 143, senyum: .5, jk: 'P', kulit: 1, rambut: 1, warnaRambut: 2, baju: 2, warnaBaju: 7, warnaBawah: 1, badan: 1, tinggi: 2, kacamata: true, bingkai: 1, tas: false, tua: true }, jadwal: [[0, 'rumahKampus', 'pulang'], [8.5, 'fakultas2', 'diam'], [10, 'kelas3', 'diam'], [12.6, 'perpus3', 'diam'], [16, 'rumahKampus', 'pulang']] },
+  { id: 'nadia', nama: 'Nadia Fawzi', umur: 28, peran: 'Penjaga Toko Buku Al-Fikr', latar: 'Mewarisi toko ini dari kakeknya, seorang penjilid naskah tua.', sifat: 'kalem, banyak membaca, humornya kering', tujuan: 'Ingin mengadakan malam baca puisi di toko.',
+    rupa: { wajah: 2, mata: 3, alis: 3, hidung: 0, mulut: 1, iris: 4, sidik: 154, senyum: .2, jk: 'P', kulit: 0, rambut: 0, warnaRambut: 5, baju: 0, warnaBaju: 9, warnaBawah: 1, badan: 0, tinggi: 1, tas: false }, jadwal: [[0, 'rumahBarat', 'pulang'], [9, 'kasirbuku', 'jaga'], [21, 'rumahBarat', 'pulang']] },
+  { id: 'zaid', nama: 'Am Zaid', umur: 46, peran: 'Pedagang sayur dan buah', latar: 'Berasal dari Fayyum, tempat kebun keluarganya.', sifat: 'riang, suaranya keras, hafal selera pelanggan', tujuan: 'Ingin membeli kembali kebun kakeknya.',
+    rupa: { wajah: 4, mata: 1, alis: 0, hidung: 3, mulut: 2, iris: 1, sidik: 165, senyum: .9, jk: 'L', kulit: 3, rambut: 3, jubah: true, kain: 0x5f7a66, kumis: true, cukur: .7, tua: true, tas: false, badan: 2, tinggi: 1 }, jadwal: [[0, 'rumahSelatan', 'pulang'], [7, 'lapaksayur', 'jaga'], [20, 'rumahSelatan', 'pulang']] },
 ];
 
 // Warga tanpa nama yang lalu-lalang
