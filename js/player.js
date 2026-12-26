@@ -1,13 +1,19 @@
 // Tokoh pemain: jalan kaki, naik-turun kendaraan, dan kamera orang ketiga.
 import { THREE, V3, clamp, lerp, damp, dampA, wrapA, smooth } from './core.js';
 import { groundY, BOUND } from './city.js';
+import { DIRI } from './diri.js';
 import { Person, SPEED, peci, backpack, straps, drivePose, seatPos, seatScale } from './people.js';
 const o = {}, t1 = new V3(), t2 = new V3();
 export const NAMA = { klasik: 'Sedan Klasik', taksi: 'Taksi', sedan: 'Sedan', suv: 'SUV', mikro: 'Mikrobus', bus: 'Bus Kota', tuktuk: 'Tuktuk', skuter: 'Skuter' };
 export class Player {
   constructor(G) {
-    this.G = G; const p = this.p = new Person('raka'); p.attach('Head', peci()); this.bag = backpack(); p.attach('Spine2', this.bag); this.bag.add(straps(p)); G.scene.add(p.g); this.pos = p.pos; this.yaw = Math.PI; this.v = 0; this.car = null; this.lock = false; this.sit = null;
+    this.G = G; this.tokoh = {}; this.ganti(DIRI.jk); this.yaw = Math.PI; this.v = 0; this.car = null; this.lock = false; this.sit = null;
     this.cy = Math.PI; this.cp = .14; this.cd = 3.3; this.dist = 3.3; this.idleLook = 9; this.zoomK = 1; this.shake = 0; this.step = 0; this.eye = new V3(); this.aimP = new V3(); this.busy = 0; this.fov = 52; this.stepN = 0;
+  }
+  // pasang tokoh pilihan pemain: ikhwan berpeci atau akhwat berjilbab
+  ganti(jk) {
+    const T = this.tokoh, a = this.p, p = T[jk] || (T[jk] = new Person(jk === 'P' ? 'akhwat' : 'raka')); if (a === p) return; if (!p.tas) { if (jk !== 'P') p.attach('Head', peci()); p.tas = p.attach('Spine2', backpack()); p.tas.add(straps(p)); }
+    if (a) { this.G.scene.remove(a.g); a.pose = null; p.pos.copy(a.pos); p.yaw = a.yaw; p.f = a.f; p.play('idle', 0); } this.G.scene.add(p.g); this.p = p; this.bag = p.tas; this.pos = p.pos;
   }
   get x() { return this.car ? this.car.x : this.pos.x; } get z() { return this.car ? this.car.z : this.pos.z; }
   get speed() { return this.car ? Math.abs(this.car.v) : this.v; }
@@ -27,14 +33,15 @@ export class Player {
   update(dt, I, ctl) {
     const G = this.G, S = G.city.solid; ctl = ctl && !this.lock; if (this.car) return this.drive(dt, I, ctl);
     if (this.sit) { this.p.update(dt); return; }
-    let mx = ctl ? I.mx : 0, my = ctl ? I.my : 0; const mag = Math.min(1, Math.hypot(mx, my)); let tv = 0;
+    const A = G.aksi, f = A.f, sibuk = f.mv || f.down || f.fall > .15 || f.hurt > .1, duel = A.T && !I.run && !this.auto && ctl; if (sibuk) ctl = false; let mx = ctl ? I.mx : 0, my = ctl ? I.my : 0, gx = 0, gz = 0; const mag = Math.min(1, Math.hypot(mx, my)); let tv = 0; if (duel) { const e = A.T.p.pos; this.yaw = dampA(this.yaw, Math.atan2(e.x - this.pos.x, e.z - this.pos.z), 14, dt); if (mag > .1) { const s = Math.sin(this.cy), c = Math.cos(this.cy), sp = f.Blk ? 1.2 : 2.7; gx = (s * my - c * mx) * sp; gz = (c * my + s * mx) * sp; } this.gx = damp(this.gx || 0, gx, 10, dt); this.gz = damp(this.gz || 0, gz, 10, dt); gx = this.gx; gz = this.gz; this.v = 0; } else this.gx = this.gz = 0;
     if (this.auto) { const [ax, az, sp] = this.auto, d = Math.hypot(ax - this.pos.x, az - this.pos.z); if (d < .35) { this.auto = null; } else { this.yaw = dampA(this.yaw, Math.atan2(ax - this.pos.x, az - this.pos.z), 8, dt); tv = sp || 1.45; } }
-    else if (mag > .1) { const s = Math.sin(this.cy), c = Math.cos(this.cy), dx = s * my - c * mx, dz = c * my + s * mx, ty = Math.atan2(dx, dz); this.yaw = dampA(this.yaw, ty, this.v > 4 ? 7 : 11, dt); tv = I.run ? SPEED.run * .96 : I.walk || mag < .55 ? 1.5 : SPEED.jog; const er = Math.abs(wrapA(ty - this.yaw)); if (er > 1.2) tv *= .35; }
-    this.v = damp(this.v, tv, tv > this.v ? 6 : 9, dt); if (this.v < .03) this.v = 0; const k = this.v * dt; let x = this.pos.x + Math.sin(this.yaw) * k, z = this.pos.z + Math.cos(this.yaw) * k; const y0 = this.pos.y; S.push(x, z, .3, o, y0); x = o.x; z = o.z;
+    else if (duel) { } else if (mag > .1) { const s = Math.sin(this.cy), c = Math.cos(this.cy), dx = s * my - c * mx, dz = c * my + s * mx, ty = Math.atan2(dx, dz); this.yaw = dampA(this.yaw, ty, this.v > 4 ? 7 : 11, dt); tv = I.run ? SPEED.run * .96 * (1 + .06 * A.lv('cepat')) : I.walk || mag < .55 ? 1.5 : SPEED.jog; const er = Math.abs(wrapA(ty - this.yaw)); if (er > 1.2) tv *= .35; }
+    this.v = damp(this.v, tv, tv > this.v ? 6 : 9, dt); if (this.v < .03) this.v = 0; const k = this.v * dt; let x = this.pos.x + Math.sin(this.yaw) * k, z = this.pos.z + Math.cos(this.yaw) * k; x += (gx + A.imp.x) * dt; z += (gz + A.imp.z) * dt; const y0 = this.pos.y; S.push(x, z, .3, o, y0); x = o.x; z = o.z;
     for (const v of G.fleet.list) { if (v.gone) continue; const ex = v.x - x, ez = v.z - z; if (ex * ex + ez * ez > 60) continue; const r = v.s.W / 2, n = v.s.bike ? 2 : v.s.L > 6 ? 5 : 3, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw); for (let i = 0; i < n; i++) { const m = (i / (n - 1) * 2 - 1) * (v.s.L / 2 - r), cx = v.x + fx * m, cz = v.z + fz * m, dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), R = r + .3; if (d < R && d > 1e-4) { x = cx + dx / d * R; z = cz + dz / d * R; } } }
     for (const p of G.crowd.posts) { if (p.hidden || p.ghost) continue; const dx = x - p.pos.x, dz = z - p.pos.z, d = Math.hypot(dx, dz); if (d < .52 && d > 1e-4) { x = p.pos.x + dx / d * .52; z = p.pos.z + dz / d * .52; } }
     x = clamp(x, BOUND.x0 + .3, BOUND.x1 - .3); z = clamp(z, BOUND.z0 + .3, BOUND.z1 - .3); const real = Math.hypot(x - this.pos.x, z - this.pos.z) / Math.max(dt, 1e-4); this.pos.set(x, damp(y0, groundY(x, z), 16, dt), z); const p = this.p, v = this.v = Math.min(this.v, Math.max(real * 1.05 + .15, tv > 0 ? .4 : 0)); p.yaw = this.yaw;
-    const a = v < .25 ? this.idleAnim || 'idle' : v < 2.1 ? 'walk' : v < 4.4 ? 'jog' : 'run'; if (!this.G.cine || v > .25) p.play(a, .22, v < .25 ? 1 : v / SPEED[a]); this.step += v * dt; const L = v < 2.1 ? .74 : v < 4.4 ? 1.15 : 1.75; if (this.step > L) { this.step = 0; G.audio?.foot(v, this.surface()); } p.update(dt);
+    if (duel) { const g = Math.hypot(gx, gz); f.v = g; p.play(g > .3 ? (g > 2 ? 'jog' : 'walk') : 'idle', .18, g > .3 ? (gx * Math.sin(this.yaw) + gz * Math.cos(this.yaw) >= -.1 ? 1 : -1) * clamp(g / (g > 2 ? 3.07 : 1.4), .6, 1.4) : 1); this.step += g * dt; if (this.step > 1) { this.step = 0; G.audio?.foot(g, this.surface()); } p.update(dt); return; }
+    const a = v < .25 ? this.idleAnim || 'idle' : v < 2.1 ? 'walk' : v < 4.4 ? 'jog' : 'run'; if (!this.G.cine || v > .25) p.play(a, .22, v < .25 ? 1 : Math.min(1.25, v / SPEED[a])); this.step += v * dt; const L = v < 2.1 ? .74 : v < 4.4 ? 1.15 : 1.75; if (this.step > L) { this.step = 0; G.audio?.foot(v, this.surface()); } p.update(dt);
   }
   surface() { const { x, z } = this.pos; return x > 75 && x < 145 && z > 68 && z < 95 ? 'karpet' : this.pos.y > .1 ? 'batu' : 'aspal'; }
   drive(dt, I, ctl) {
@@ -46,6 +53,7 @@ export class Player {
   camera(dt, cam, look) {
     const G = this.G, v = this.car, I = G.input; if (look[0] || look[1]) this.idleLook = 0; else this.idleLook += dt; this.cy -= look[0]; this.cp = clamp(this.cp + look[1], v ? -.12 : -.5, 1.15); if (I.zoom) { this.zoomK = clamp(this.zoomK * (1 + I.zoom * .1), .55, 1.8); I.zoom = 0; }
     let D, H, sh, fov; const tall = cam.aspect < 1 ? 1.25 : 1; if (v) { D = (3.3 + v.s.L * .52) * (v.s.bike ? 1.0 : 1); H = v.s.bike ? 1.45 : .75 + v.s.roof * .55; sh = 0; const sp = Math.abs(v.v); if (this.idleLook > 1.1 && sp > 1.2) { const tg = v.v > -1 ? v.yaw : v.yaw + Math.PI * 0; this.cy = dampA(this.cy, tg, clamp(sp * .22, .4, 2.6), dt); this.cp = damp(this.cp, .15, 1.2, dt); } fov = 54 + smooth(6, 26, sp) * 15; D += smooth(8, 26, sp) * .5; }
+    else if (G.aksi.T) { D = 4.3; H = 1.62; sh = 1.02; const e = G.aksi.T.p.pos; if (this.idleLook > .5) { const d = wrapA(Math.atan2(e.x - this.pos.x, e.z - this.pos.z) - this.cy); if (Math.abs(d) > .35) this.cy += d * (1 - Math.exp(-dt * 1.9)); this.cp = damp(this.cp, .24, 1.4, dt); } fov = 52; }
     else { D = 3.15; H = 1.52; sh = .42; if (this.v > .5 && this.idleLook > 1.4) { const d = wrapA(this.yaw - this.cy); if (Math.abs(d) < 2.5) this.cy += d * (1 - Math.exp(-dt * (I.touch ? 1.5 : .8))) * smooth(.05, .4, Math.abs(d)); } fov = 50 + smooth(4, 6, this.v) * 7; }
     D *= this.zoomK * tall; const cp = this.cp, f = t1.set(Math.sin(this.cy) * Math.cos(cp), -Math.sin(cp), Math.cos(this.cy) * Math.cos(cp)); const bx = v ? v.x : this.pos.x, by = v ? v.y : this.pos.y, bz = v ? v.z : this.pos.z; const rx = -Math.cos(this.cy), rz = Math.sin(this.cy); const tx = bx + rx * sh, ty = by + H, tz = bz + rz * sh; if (this.snap) { this.aimP.set(tx, ty, tz); this.dist = D; this.snap = false; } const k = v ? 14 : 16; this.aimP.x = damp(this.aimP.x, tx, k, dt); this.aimP.y = damp(this.aimP.y, ty, 9, dt); this.aimP.z = damp(this.aimP.z, tz, k, dt); if (v) { const e = .04 * 0; this.aimP.x += (tx - this.aimP.x) * .6 + e; this.aimP.z += (tz - this.aimP.z) * .6; }
     const S = G.city.solid; let free = S.ray(bx, by + H, bz, -f.x, -f.y, -f.z, D, .22); if (-f.y < 0) free = Math.min(free, (H - .18) / Math.max(f.y, 1e-3)); this.dist = free < this.dist ? damp(this.dist, free, 22, dt) : damp(this.dist, free, 4, dt); if (this.dist > free + .5) this.dist = free + .5;

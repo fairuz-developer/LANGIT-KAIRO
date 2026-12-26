@@ -36,7 +36,7 @@ void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 hz=fogTint(normalize(v
   float lit=clamp((n-e)*5.+.55,0.,1.);vec3 cc=mix(mix(uFogCool,uZen,.45)*.75,uSunC*.42+uFogWarm*.55,lit);cc+=uSunC*pow(s,14.)*.55*(1.-m);cc=mix(cc,uZen*1.7+vec3(.006),uNight*.9);c=mix(c,cc,m*.78);
   if(uNight>.01){vec3 g=floor(d*190.);float st=step(.9972,hash(g))*smoothstep(.55,.1,length(fract(d*190.)-.5));c+=vec3(.9,.95,1.1)*st*uNight*(1.-m)*smoothstep(.05,.35,d.y)*(.6+.4*sin(uTime*2.+hash(g+3.)*40.));
    float mo=dot(d,normalize(vec3(-.52,.42,.36)));c+=vec3(1.5,1.45,1.3)*smoothstep(.99965,.99975,mo)*uNight*2.+vec3(.10,.12,.17)*pow(max(mo,0.),260.)*uNight;}}
- gl_FragColor=vec4(c,1.);}` });
+ c=mix(c,kabut(),uDebu*(.95-.35*h));gl_FragColor=vec4(c,1.);}` });
     this.dome = new THREE.Mesh(new THREE.IcosahedronGeometry(10, 4), M); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
     this.pm = new THREE.PMREMGenerator(renderer); this.envScene = new THREE.Scene(); this.envDome = new THREE.Mesh(this.dome.geometry, M); this.envDome.frustumCulled = false; this.envScene.add(this.envDome);
     const gm = this.ground = new THREE.MeshBasicMaterial({ color: 0x6b5b48 }); const gd = new THREE.Mesh(new THREE.CircleGeometry(60, 32), gm); gd.rotation.x = -Math.PI / 2; gd.position.y = -1.2; this.envScene.add(gd);

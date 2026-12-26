@@ -14,13 +14,17 @@ export function rng(seed) { let s = (seed * 48271 + 11) % 2147483647; const f = 
 export const U = {
   uTime: { value: 0 }, uSunDir: { value: new V3(0, 1, 0) }, uNight: { value: 0 }, uFogD: { value: 0.0016 },
   uFogCool: { value: new THREE.Color(0x9db4c8) }, uFogWarm: { value: new THREE.Color(0xffc38a) },
+  uBasah: { value: 0 }, uDebu: { value: 0 }, uKabut: { value: new V3(1.25, 1, .68) }, // cuaca: aspal basah, debu/kabut, rona kabut
 };
 export const FOG_PARS = `
-uniform vec3 uSunDir,uFogCool,uFogWarm;uniform float uFogD,uTime,uNight;varying vec3 vFV;
+uniform vec3 uSunDir,uFogCool,uFogWarm,uKabut;uniform float uFogD,uTime,uNight,uDebu;varying vec3 vFV;
+vec3 kabut(){return uKabut*dot(uFogCool+uFogWarm,vec3(.1667));}
 vec3 fogTint(vec3 wd){float s=max(dot(wd,uSunDir),0.);return mix(uFogCool,uFogWarm,clamp(pow(s,2.5)*.75+pow(s,18.)*.45,0.,1.3));}
 vec3 applyFog(vec3 c){float d=length(vFV);vec3 wd=normalize((vec4(vFV,0.)*viewMatrix).xyz);
- float f=1.-exp(-pow(d*uFogD,1.2)*(1.-.45*clamp(wd.y*3.,0.,1.)));return mix(c,fogTint(wd),f);}`;
+ float f=1.-exp(-pow(d*uFogD*(1.+uDebu*8.),1.2)*(1.-.45*(1.-uDebu)*clamp(wd.y*3.,0.,1.)));return mix(c,mix(fogTint(wd),kabut(),uDebu*.8),f);}`;
 
+// cahaya bertingkat ala animasi: terang, setengah teduh, teduh
+const TOON = THREE.ShaderChunk.lights_physical_pars_fragment.replace('float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );dotNL=smoothstep(.03,.09,dotNL)*.50+smoothstep(.40,.47,dotNL)*.38;').replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * mix(vec3(dot(directLight.color, vec3(.3, .59, .11))), directLight.color, .58);').replace('reflectedLight.directSpecular += irradiance * BRDF_GGX', 'if(false)reflectedLight.directSpecular += irradiance * BRDF_GGX');
 let matId = 0;
 // Bungkus material three.js: kabut atmosfer + tambalan khusus (vert/frag)
 export function mat(M, patch = {}) {
@@ -34,6 +38,8 @@ export function mat(M, patch = {}) {
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=applyFog(gl_FragColor.rgb);');
     if (patch.map) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + patch.map);
     if (patch.rough) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + patch.rough);
+    if (patch.toon) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', TOON);
+    if (patch.tinta) s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n{vec3 gn=normalize(normalMatrix*objectNormal);float gd=-mvPosition.z;mvPosition.xyz+=gn*clamp(gd*.0021,.0016,.020);gl_Position=projectionMatrix*mvPosition;}').replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>').replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )', '#if 1');
     if (patch.emis) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + patch.emis);
   };
   M.customProgramCacheKey = () => key;

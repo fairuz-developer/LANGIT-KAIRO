@@ -1,7 +1,9 @@
 // Sutradara: alat bantu untuk misi (dialog, kamera adegan, tujuan, waktu, gagal/lulus).
 import { THREE, V3, clamp, lerp, damp, smooth } from './core.js';
+import { AKU } from './diri.js';
 import { groundY } from './city.js';
 import { Person, SPEED, drivePose, seatScale } from './people.js';
+import { jalurLari } from './aksi.js';
 export class Batal extends Error { }
 const UP = new V3(0, 1, 0);
 export class Director {
@@ -13,11 +15,13 @@ export class Director {
   fail(why) { const e = new Batal(why); e.gagal = why; this.dead = e; this.kill(e); }
   check() { if (this.dead) throw this.dead; }
   // jalankan misi sampai selesai/gagal/dibatalkan
-  async run(m, done) { this.dead = null; let e = null; try { await m.run(this); } catch (x) { e = x; if (!(x instanceof Batal)) { console.error(x); e.gagal = 'Terjadi gangguan: ' + x.message; } } this.clean(); done(e); }
-  clean() { const G = this.G; this.tm = null; G.ui.timer(null); G.ui.obj(''); G.nav.clear(); G.ui.line(); G.ui.choice(); this.endCine(); this.ft = 0; for (const f of this.own.splice(0)) f(); const P = G.player; P.sit = null; P.lock = false; P.auto = null; P.p.pose = P.car ? P.p.pose : null; P.idleAnim = null; P.pal = null; if (!P.car) P.p.play('idle', .2); G.ui.bars(false); }
+  async run(m, done) { this.dead = null; this.acara = !!m.acara; let e = null; try { await m.run(this); } catch (x) { e = x; if (!(x instanceof Batal)) { console.error(x); e.gagal = 'Terjadi gangguan: ' + x.message; } } this.clean(); done(e); }
+  clean() { const G = this.G; this.tm = null; this.ws = []; G.aksi.bersih(); G.aksi.onKO = null; if (G.aksi.ko) G.aksi.pulih(); G.ui.mini(); G.ui.timer(null); G.ui.obj(''); G.nav.clear(); G.ui.line(); G.ui.choice(); this.endCine(); this.ft = 0; for (const f of this.own.splice(0)) f(); const P = G.player; P.sit = null; P.lock = false; P.auto = null; P.p.pose = P.car ? P.p.pose : null; P.idleAnim = null; P.pal = null; if (!P.car) P.p.play('idle', .2); G.ui.bars(false); }
   // ---- pemeran & benda misi
-  cast(n, x, z, yaw, anim = 'idle', o = {}) { const G = this.G, p = G.crowd.post(n, x, z, yaw, anim, o); if (o.pose) p.pose = o.pose; this.own.push(() => this.drop(p)); return p; }
-  drop(p) { const G = this.G, i = G.crowd.posts.indexOf(p); if (i >= 0) G.crowd.posts.splice(i, 1); G.scene.remove(p.g); if (G.player.pal === p) G.player.pal = null; }
+  cast(n, x, z, yaw, anim = 'idle', o = {}) { const G = this.G, p = G.crowd.post(n, x, z, yaw, anim, o); if (o.pose) p.pose = o.pose; this.own.push(() => this.acara ? this.pergi(p) : this.drop(p)); return p; }
+  // pemeran kejadian jalanan tidak menghilang begitu saja: mereka berjalan pergi dulu
+  pergi(p) { const G = this.G; if (p.hidden || !G.crowd.posts.includes(p)) return this.drop(p); p.aksi = p.f = p.pose = p.look = null; p.terus = 1; p.path = jalurLari(G.R, p.pos.x, p.pos.z, 3, G.player.pos); p.wsp = 1.35; let t = 0; G.terus(dt => { if (!G.crowd.posts.includes(p)) return true; t += dt; const D = Math.hypot(p.pos.x - G.player.x, p.pos.z - G.player.z); if (D > 62 || t > 9 && D > 14 && !G.tampak(p.pos) || t > 110) { this.drop(p); return true; } return false; }); }
+  drop(p) { if (!p) return; const G = this.G, i = G.crowd.posts.indexOf(p); if (i >= 0) G.crowd.posts.splice(i, 1); G.scene.remove(p.g); if (G.player.pal === p) G.player.pal = null; }
   hide(p, v = true) { p.hidden = v; this.own.push(() => (p.hidden = false)); }
   walk(p, pts, sp = 1.45) { p.path = pts.slice(); p.wsp = sp; } // berjalan mengikuti titik (diurus world)
   ride(p) { const P = this.G.player; p.ghost = true; p.riding = true; p.g.scale.setScalar(seatScale(P.car.s)); p.play('sit', 0); p.pose = drivePose(P.car.s, 0); P.pal = p; }
@@ -40,7 +44,7 @@ export class Director {
   }
   // baris: [siapa, teks, anim]
   async talk(lines, who = {}, { keep, phone } = {}) {
-    const G = this.G, P = G.player, me = { p: P.p, b: P.p.b, get yaw() { return P.p.yaw; } }, W = { Fairuz: P.p, ...who }; this.check(); const others = Object.values(who).filter(Boolean); if (!P.car && others[0] && !P.sit) { P.yaw = P.p.yaw = Math.atan2(others[0].pos.x - P.pos.x, others[0].pos.z - P.pos.z); } let last = others[0] || null, n = 0; this.startCine(); G.audio.setDuck(.5); if (phone) P.p.play('phone', .3);
+    const G = this.G, P = G.player, me = { p: P.p, b: P.p.b, get yaw() { return P.p.yaw; } }, W = { [AKU]: P.p, ...who }; this.check(); const others = Object.values(who).filter(Boolean); if (!P.car && others[0] && !P.sit) { P.yaw = P.p.yaw = Math.atan2(others[0].pos.x - P.pos.x, others[0].pos.z - P.pos.z); } let last = others[0] || null, n = 0; this.startCine(); G.audio.setDuck(.5); if (phone) P.p.play('phone', .3);
     for (const [name, text, anim] of lines) {
       this.check(); const S = W[name], O = S === P.p ? last : P.p; if (S && S !== P.p) last = S; const dur = 1.5 + text.length * .062; if (phone && (!S || S === P.p)) this.frame(P.p, null, n % 4 < 2 ? 'telp' : 'telp2', 1); else if (S) this.frame(S, O === S ? null : O, n % 5 === 3 ? 'dua' : '', S === P.p ? -1 : 1); if (S) { S.talking = Math.min(dur, .6 + text.length * .05); if (!S.pose && !S.riding && !phone) S.play(anim || ['talk', 'talk2', 'talk3'][n % 3], .3); if (O && O !== S) { O.look = this.head(S); S.look = this.head(O); if (!O.pose && !O.riding && !phone) O.play('listen', .35); } }
       G.ui.line(name, text); let t = 0; G.input.taps.clear(); await this.until(dt => (t += dt) > .22 && (G.skip() || (G.opt.auto && t > dur))); if (S) S.talking = 0; n++;
@@ -50,7 +54,7 @@ export class Director {
   turun() { const c = this.G.cine; if (c && c.fov < 36) { c.to.y -= this.G.cam.aspect < 1 ? .17 : .11; c.pos.y -= .02; } } // beri ruang untuk pilihan
   async choose(q, a) { const G = this.G; this.check(); this.startCine(); this.turun(); let r = -1; G.ui.choice(q, a, i => { r = i; G.audio.ui('ok'); G.ui.choice(); }); await this.until(() => r >= 0); return r; }
   // soal pilihan ganda: jawaban benar selalu di indeks 0 pada data
-  async quiz(q, a) { const G = this.G, ix = a.map((_, i) => i).sort(() => G.R() - .5); this.startCine(); this.turun(); let r = -1, t = -1; G.ui.choice(q, ix.map(i => a[i]), (i, bs) => { r = ix[i]; t = 1.1; bs[i].classList.add(r ? 'bad' : 'good'); if (r) bs[ix.indexOf(0)].classList.add('good'); G.audio.ui(r ? 'bad' : 'ok'); }); await this.until(dt => r >= 0 && (t -= dt) <= 0); G.ui.choice(); return r === 0; }
+  async quiz(q, a) { const G = this.G, ix = a.map((_, i) => i).sort(() => G.R() - .5); this.startCine(); this.turun(); let r = -1, t = -1; const cr = a.length > 2 && G.save.skill?.pintar ? ix.indexOf(1 + G.R.i(a.length - 1)) : -1; G.ui.choice(q, ix.map(i => a[i]), (i, bs) => { r = ix[i]; t = 1.1; bs[i].classList.add(r ? 'bad' : 'good'); if (r) bs[ix.indexOf(0)].classList.add('good'); G.audio.ui(r ? 'bad' : 'ok'); }, cr); await this.until(dt => r >= 0 && (t -= dt) <= 0); G.ui.choice(); return r === 0; }
   // gerak kamera: [[x,y,z,tx,ty,tz,fov], ...]
   async fly(a, b, s, { text, dof = 0, ease = 1 } = {}) { const c = this.startCine(); c.drift = null; c.dof = dof; let t = 0; const f = k => { const e = ease ? k * k * (3 - 2 * k) : k; c.pos.set(lerp(a[0], b[0], e), lerp(a[1], b[1], e), lerp(a[2], b[2], e)); c.to.set(lerp(a[3], b[3], e), lerp(a[4], b[4], e), lerp(a[5], b[5], e)); c.fov = lerp(a[6] || 45, b[6] || a[6] || 45, e); c.focus = c.pos.distanceTo(c.to); }; f(0); if (text) this.G.ui.line(text[0], text[1]); this.G.input.taps.clear(); await this.until(dt => { t += dt; f(Math.min(1, t / s)); return t >= s || (t > .5 && this.G.skip()); }); if (text) this.G.ui.line(); }
   sitDown(p, x, z, yaw, pose) { const P = this.G.player; if (P.car) P.leave(true); P.sit = 1; P.pos.set(x, groundY(x, z) + .02, z); P.yaw = P.p.yaw = yaw; P.p.play('sit', 0); P.p.pose = pose; }

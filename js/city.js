@@ -2,16 +2,19 @@
 import { THREE, V3, U, Bucket, M4, std, mat, rng, rgb, clamp, lerp, tex, Solid, Box, Cyl, parts } from './core.js';
 import { propGeos, palmGeos, treeGeos } from './props.js';
 import { buildAzhar, buildHussein, buildKhan, buildFar } from './landmarks.js';
-export const RX = [-380, -250, -110, 40, 200, 330], RZ = [-210, -100, 0, 110, 220];
-export const WX = [15, 10, 10, 10, 10, 10], WZ = [10, 10, 17, 10, 10];
-export const BOUND = { x0: -395.2, x1: 338.6, z0: -218.6, z1: 228.6 };
+import { WILAYAH, rambu } from './wilayah.js';
+// lima kolom pertama kota tua, lalu Darrasah timur, Hayy Sabi' (2 kolom), Hayy Asyir (2 kolom)
+export const RX = [-380, -250, -110, 40, 200, 330, 440, 580, 720, 860, 1000], RZ = [-210, -100, 0, 110, 220];
+export const WX = [15, 10, 10, 10, 10, 10, 14, 10, 12, 10, 10], WZ = [10, 10, 17, 10, 10];
+export const NX = RX.length - 1, NZ = RZ.length - 1, LAMA = 5; // jumlah kolom & baris blok; LAMA = kolom kota tua
+export const BOUND = { x0: -395.2, x1: RX[NX] + 8.6, z0: -218.6, z1: 228.6 };
 const SW = 3.6; // lebar trotoar
-const KIND = [['dt', 'dt', 'dt', 'isl', 'mod'], ['dt', 'dt', 'KHAN', 'HUSEIN', 'mod'], ['dt', 'dt', 'isl', 'AZHAR', 'flat'], ['mod', 'dt', 'brick', 'brick', 'PARK']];
+const KIND = [['dt', 'dt', 'dt', 'isl', 'mod', 'flat', 'nasr', 'nasr', 'asyir', 'asyir'], ['dt', 'dt', 'KHAN', 'HUSEIN', 'mod', 'flat', 'MASJID', 'nasr', 'asyir', 'RANTAU'], ['dt', 'dt', 'isl', 'AZHAR', 'flat', 'TERM', 'nasr', 'MALAB', 'SUQ', 'asyir'], ['mod', 'dt', 'brick', 'brick', 'PARK', 'BUKIT', 'nasr', 'nasr', 'SARANG', 'TERM10']];
 export const blockRect = (i, j) => ({ x0: RX[i] + WX[i] / 2, x1: RX[i + 1] - WX[i + 1] / 2, z0: RZ[j] + WZ[j] / 2, z1: RZ[j + 1] - WZ[j + 1] / 2, kind: KIND[j][i] });
 export const groundY = (x, z) => { // trotoar lebih tinggi dari aspal
-  if (x < -387.5) return .15; if (x < RX[0] || x > RX[5] + 5 || z < RZ[0] - 5 || z > RZ[4] + 5) return x > RX[5] + 5 || z < RZ[0] - 5 || z > RZ[4] + 5 ? .15 : 0;
-  let i = 0, j = 0; while (i < 4 && x > RX[i + 1]) i++; while (j < 3 && z > RZ[j + 1]) j++; const b = blockRect(i, j);
-  if (j !== 9 && Math.abs(z) < 1.3 && x > RX[0] + 14 && x < RX[5] - 14 && !nearCross(x)) return .15; // median
+  if (x < -387.5) return .15; if (x > RX[NX] + 5 || z < RZ[0] - 5 || z > RZ[NZ] + 5) return .15; if (x < RX[0]) return 0;
+  let i = 0, j = 0; while (i < NX - 1 && x > RX[i + 1]) i++; while (j < NZ - 1 && z > RZ[j + 1]) j++; const b = blockRect(i, j);
+  if (Math.abs(z) < 1.3 && x > RX[0] + 14 && x < RX[NX] - 14 && !nearCross(x)) return .15; // median
   return x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 ? .15 : 0;
 };
 const nearCross = x => RX.some(r => Math.abs(x - r) < 14);
@@ -23,7 +26,7 @@ export async function loadCityTextures() {
   await Promise.all(jobs); return T;
 }
 export function makeMats(T, q) {
-  const wp = { vpars: 'varying vec3 vWP;', vend: 'vWP=(modelMatrix*vec4(transformed,1.)).xyz;', fpars: 'varying vec3 vWP;uniform sampler2D tNz;', uniforms: { tNz: { value: T.noise } } };
+  const wp = { vpars: 'varying vec3 vWP;', vend: 'vWP=(modelMatrix*vec4(transformed,1.)).xyz;', fpars: 'varying vec3 vWP;uniform sampler2D tNz;uniform float uBasah;', uniforms: { tNz: { value: T.noise } } };
   const macro = 'diffuseColor.rgb*=.74+.52*texture2D(tNz,vWP.xz*.011+vWP.y*.013).r;', s = (p, x) => std({ roughness: 1, metalness: 0, vertexColors: true, ...p }, x), nv = v => new THREE.Vector2(v, v), M = {};
   const nm = q.normal, spill = 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.56,.28)*uNight*.34*exp(-max(vWP.y,0.)*.11);';
   for (const k of ['f_mod', 'f_dt', 'f_brick', 'f_isl']) M[k] = s({ map: T[k], normalMap: nm ? T[k + 'N'] : null, roughnessMap: T[k + 'M'] }, {
@@ -32,9 +35,9 @@ export function makeMats(T, q) {
   M.shops = s({ map: T.shops, normalMap: nm ? T.shopsN : null, roughnessMap: T.shopsM }, { key: 'shops', emis: 'totalEmissiveRadiance+=diffuseColor.rgb*texelRoughness.r*mix(.32,1.15,uNight);' });
   M.signs = s({ map: T.signs, roughnessMap: T.signsM }, { key: 'signs', emis: 'totalEmissiveRadiance+=diffuseColor.rgb*texelRoughness.r*mix(.25,2.3,uNight);' });
   const surf = (k, o = {}, x = '') => s({ map: T[k], normalMap: nm ? T[k + 'N'] : null, ...o }, { key: 'surf' + k, ...wp, map: macro + x, emis: spill.replace('.34', '.22') });
-  M.plaster = surf('plaster', { roughness: .95 }); M.stone = surf('stone', { roughness: .92 }); M.pave = surf('pave', { roughness: .88 }); M.marble = surf('marble', { roughness: .22, normalMap: null }, '');
+  M.plaster = surf('plaster', { roughness: .95 }); M.stone = surf('stone', { roughness: .92 }); M.pave = s({ map: T.pave, normalMap: nm ? T.paveN : null, roughness: .88 }, { key: 'surfpave', ...wp, map: macro + 'diffuseColor.rgb*=1.-.38*uBasah;', rough: '{float gn=texture2D(tNz,vWP.xz*.021).r*.65+texture2D(tNz,vWP.xz*.083+.3).g*.35,gb=uBasah*smoothstep(.46,.6,gn);roughnessFactor=mix(roughnessFactor,.08,max(gb,uBasah*.45));}', emis: spill.replace('.34', '.22') }); M.marble = surf('marble', { roughness: .22, normalMap: null }, '');
   M.sand = surf('sand', { roughness: 1, normalMap: null }); M.grass = surf('grass', { roughness: 1, normalMap: null });
-  M.asphalt = s({ map: T.asphalt, normalMap: nm ? T.asphaltN : null, roughnessMap: T.asphaltM, normalScale: nv(.9), vertexColors: false }, { key: 'asph', ...wp, map: 'diffuseColor.rgb*=.70+.62*texture2D(tNz,vWP.xz*.009).r;diffuseColor.rgb*=.9+.2*texture2D(tNz,vWP.xz*.06+.4).g;', rough: 'roughnessFactor*=mix(.62,1.12,texture2D(tNz,vWP.xz*.017+.2).r);', emis: spill.replace('.34', '.5') });
+  M.asphalt = s({ map: T.asphalt, normalMap: nm ? T.asphaltN : null, roughnessMap: T.asphaltM, normalScale: nv(.9), vertexColors: false }, { key: 'asph', ...wp, map: 'diffuseColor.rgb*=.70+.62*texture2D(tNz,vWP.xz*.009).r;diffuseColor.rgb*=.9+.2*texture2D(tNz,vWP.xz*.06+.4).g;diffuseColor.rgb*=1.-.5*uBasah;', rough: 'roughnessFactor*=mix(.62,1.12,texture2D(tNz,vWP.xz*.017+.2).r);{float gn=texture2D(tNz,vWP.xz*.021).r*.65+texture2D(tNz,vWP.xz*.083+.3).g*.35,gb=uBasah*smoothstep(.40,.56,gn);roughnessFactor=mix(roughnessFactor,.05,max(gb,uBasah*.55));}', emis: spill.replace('.34', '.5') });
   M.pattern = s({ map: T.pattern, normalMap: nm ? T.patternN : null, roughnessMap: T.patternM, metalness: .25 }, { key: 'pat' });
   M.mark = s({ roughness: .75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, { key: 'mark', ...wp, map: 'if(texture2D(tNz,vWP.xz*.55).b+texture2D(tNz,vWP.xz*.07).g*.5>.98)discard;', emis: spill.replace('.34', '.5') });
   M.prop = s({ roughness: .78 }, { key: 'prop', emis: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.56,.28)*uNight*.17;' }); M.metal = s({ roughness: .36, metalness: .85 }, { key: 'metal' }); M.cloth = s({ roughness: .95, side: THREE.DoubleSide }, { key: 'cloth', vert: 'transformed.xz+=sin(uTime*1.7+position.x*2.+position.y)*.03*max(0.,-position.y+.0);' });
@@ -52,7 +55,7 @@ export function makeMats(T, q) {
 export class City {
   constructor(scene, T, q) {
     this.scene = scene; this.T = T; this.q = q; this.solid = new Solid(12); this.M = makeMats(T, q); this.geos = propGeos(); this.inst = new Map(); this.cull = []; this.spots = {}; this.pages = []; this.lamps = []; this.dyn = [];
-    this.lampPos = []; const p3 = [palmGeos(3), palmGeos(8), palmGeos(21)]; p3.forEach((p, i) => { this.geos['palmT' + i] = p.trunk; this.geos['palmC' + i] = p.crown; }); [5, 9].forEach((s, i) => { const t = treeGeos(s); this.geos['treeT' + i] = t.trunk; this.geos['treeC' + i] = t.crown; });
+    this.lampPos = []; this.lowong = []; const p3 = [palmGeos(3), palmGeos(8), palmGeos(21)]; p3.forEach((p, i) => { this.geos['palmT' + i] = p.trunk; this.geos['palmC' + i] = p.crown; }); [5, 9].forEach((s, i) => { const t = treeGeos(s); this.geos['treeT' + i] = t.trunk; this.geos['treeC' + i] = t.crown; });
   }
   // antri instance per blok agar bisa disembunyikan sesuai jarak
   put(type, m, color, chunk, mt = 'prop', far = 170, cast = true) { const k = type + '|' + chunk; let a = this.inst.get(k); if (!a) this.inst.set(k, a = { type, mt, far, cast, list: [] }); a.list.push([m, color]); }
@@ -65,23 +68,23 @@ export class City {
 
   build() {
     this.geos.pool = new THREE.PlaneGeometry(1, 1); const { scene, M, solid } = this; const R = rng(2026);
-    this.ground(R); for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) this.block(i, j, R); this.ring(R); this.corniche(R); this.streets(R); buildFar(this, R);
+    const R2 = rng(777); this.ground(R); for (let j = 0; j < NZ; j++) for (let i = 0; i < LAMA; i++) this.block(i, j, R); for (let j = 0; j < NZ; j++) for (let i = LAMA; i < NX; i++) this.block(i, j, R2); this.ring(rng(31)); this.corniche(R); this.streets(R, 0, LAMA); this.streets(R2, LAMA, NX); rambu(this); buildFar(this, R2);
     // rampungkan instance
     const c = new THREE.Color(); for (const [, a] of this.inst) {
-      const g = this.geos[a.type], m = new THREE.InstancedMesh(g, M[a.mt], a.list.length), ctr = new V3(); a.list.forEach(([mm, col], i) => { m.setMatrixAt(i, mm); if (col !== undefined && col !== null) m.setColorAt(i, c.set(col)); else if (a.list.some(l => l[1] != null)) m.setColorAt(i, c.set(0xffffff)); ctr.add(new V3().setFromMatrixPosition(mm)); });
+      const g = this.geos[a.type], m = new THREE.InstancedMesh(g, M[a.mt], a.list.length), ctr = new V3(); const cl = a.list.some(l => l[1] != null); a.list.forEach(([mm, col], i) => { m.setMatrixAt(i, mm); if (cl) m.setColorAt(i, c.set(col ?? 0xffffff)); ctr.add(new V3().setFromMatrixPosition(mm)); });
       m.castShadow = a.cast && this.q.shadow > 0; m.receiveShadow = a.mt !== 'pool'; m.computeBoundingSphere(); m.matrixAutoUpdate = false; if (a.mt === 'pool') m.renderOrder = 2; scene.add(m); this.cull.push({ m, c: ctr.multiplyScalar(1 / a.list.length), far: a.far * (this.q.far || 1), pool: a.mt === 'pool' });
     } this.inst.clear();
   }
   update(cam) { const n = U.uNight.value; for (const o of this.cull) o.m.visible = Math.hypot(o.c.x - cam.x, o.c.z - cam.z) < o.far && (!o.pool || n > .02); for (const f of this.dyn) f(cam); }
 
   ground() {
-    const { scene, M } = this; const g = new THREE.PlaneGeometry(960, 700, 1, 1); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < 4; i++) uv.setXY(i, uv.getX(i) * 960 / 8, uv.getY(i) * 700 / 8); const m = new THREE.Mesh(g, M.asphalt); m.position.set(92.5, 0, 5); m.receiveShadow = true; scene.add(m);
+    const { scene, M } = this; const g = new THREE.PlaneGeometry(1480, 700, 2, 1); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 185, uv.getY(i) * 700 / 8); const m = new THREE.Mesh(g, M.asphalt); m.position.set(352.5, 0, 5); m.receiveShadow = true; scene.add(m);
     // marka jalan
     const b = new Bucket(), W = [.62, .60, .55], Y = [.66, .47, .12]; const q = (x0, z0, x1, z1, c) => b.quad([x0, .012, z1], [x1, .012, z1], [x1, .012, z0], [x0, .012, z0], [0, 0, 1, 1], c);
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { const z0 = RZ[j] + WZ[j] / 2 + 6, z1 = RZ[j + 1] - WZ[j + 1] / 2 - 6; for (let z = z0; z < z1 - 2; z += 6) q(RX[i] - .07, z, RX[i] + .07, z + 2.6, i ? W : Y); for (const s of [-1, 1]) q(RX[i] + s * (WX[i] / 2 - .35) - .06, z0, RX[i] + s * (WX[i] / 2 - .35) + .06, z1, Y); }
-    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const x0 = RX[i] + WX[i] / 2 + 6, x1 = RX[i + 1] - WX[i + 1] / 2 - 6; if (j === 2) { for (const s of [-1, 1]) for (let x = x0; x < x1 - 2; x += 6) q(x, s * 4.9 - .07, x + 2.6, s * 4.9 + .07, W); } else for (let x = x0; x < x1 - 2; x += 6) q(x, RZ[j] - .07, x + 2.6, RZ[j] + .07, W); for (const s of [-1, 1]) q(x0, RZ[j] + s * (WZ[j] / 2 - .35) - .06, x1, RZ[j] + s * (WZ[j] / 2 - .35) + .06, Y); }
+    for (let i = 0; i <= NX; i++) for (let j = 0; j < NZ; j++) { const z0 = RZ[j] + WZ[j] / 2 + 6, z1 = RZ[j + 1] - WZ[j + 1] / 2 - 6; for (let z = z0; z < z1 - 2; z += 6) q(RX[i] - .07, z, RX[i] + .07, z + 2.6, i ? W : Y); for (const s of [-1, 1]) q(RX[i] + s * (WX[i] / 2 - .35) - .06, z0, RX[i] + s * (WX[i] / 2 - .35) + .06, z1, Y); }
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i < NX; i++) { const x0 = RX[i] + WX[i] / 2 + 6, x1 = RX[i + 1] - WX[i + 1] / 2 - 6; if (j === 2) { for (const s of [-1, 1]) for (let x = x0; x < x1 - 2; x += 6) q(x, s * 4.9 - .07, x + 2.6, s * 4.9 + .07, W); } else for (let x = x0; x < x1 - 2; x += 6) q(x, RZ[j] - .07, x + 2.6, RZ[j] + .07, W); for (const s of [-1, 1]) q(x0, RZ[j] + s * (WZ[j] / 2 - .35) - .06, x1, RZ[j] + s * (WZ[j] / 2 - .35) + .06, Y); }
     // zebra cross
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) { const hx = WX[i] / 2, hz = WZ[j] / 2; for (const s of [-1, 1]) { if ((s < 0 && i > 0) || (s > 0 && i < 5)) for (let z = -hz + .6; z < hz - .5; z += 1.05) q(RX[i] + s * (hx + 3) - 1.4, RZ[j] + z, RX[i] + s * (hx + 3) + 1.4, RZ[j] + z + .52, W); if ((s < 0 && j > 0) || (s > 0 && j < 4)) for (let x = -hx + .6; x < hx - .5; x += 1.05) q(RX[i] + x, RZ[j] + s * (hz + 3) - 1.4, RX[i] + x + .52, RZ[j] + s * (hz + 3) + 1.4, W); } }
+    for (let i = 0; i <= NX; i++) for (let j = 0; j <= NZ; j++) { const hx = WX[i] / 2, hz = WZ[j] / 2; for (const s of [-1, 1]) { if ((s < 0 && i > 0) || (s > 0 && i < NX)) for (let z = -hz + .6; z < hz - .5; z += 1.05) q(RX[i] + s * (hx + 3) - 1.4, RZ[j] + z, RX[i] + s * (hx + 3) + 1.4, RZ[j] + z + .52, W); if ((s < 0 && j > 0) || (s > 0 && j < NZ)) for (let x = -hx + .6; x < hx - .5; x += 1.05) q(RX[i] + x, RZ[j] + s * (hz + 3) - 1.4, RX[i] + x + .52, RZ[j] + s * (hz + 3) + 1.4, W); } }
     scene.add(b.mesh(M.mark, { cast: false }));
   }
   // pelat trotoar dengan kerb belang hitam-putih khas Kairo
@@ -92,11 +95,11 @@ export class City {
     st(z0, z1, (a, b, c) => { K.quad([x1, 0, b], [x1, 0, a], [x1 - .03, y, a], [x1 - .03, y, b], [0, 0, 1, 1], c); K.quad([x0, 0, a], [x0, 0, b], [x0 + .03, y, b], [x0 + .03, y, a], [0, 0, 1, 1], c); K.quad([x1 - .24, y + .003, b], [x1 - .02, y + .003, b], [x1 - .02, y + .003, a], [x1 - .24, y + .003, a], [0, 0, 1, 1], c); K.quad([x0 + .02, y + .003, b], [x0 + .24, y + .003, b], [x0 + .24, y + .003, a], [x0 + .02, y + .003, a], [0, 0, 1, 1], c); });
   }
   buckets() { const o = {}; return new Proxy(o, { get: (t, k) => t[k] || (t[k] = new Bucket()) }); }
-  flush(B, opt) { for (const k in B) if (!B[k].empty) { const m = B[k].mesh(this.M[k], { cast: !['pave', 'marble', 'grass', 'sand'].includes(k), ...opt }); this.scene.add(m); } }
+  flush(B, opt) { for (const k in B) if (!B[k].empty) { const m = B[k].mesh(this.M[k], { cast: !['pave', 'marble', 'grass', 'sand'].includes(k), ...opt }); this.scene.add(m); if (opt?.jauh) continue; m.geometry.computeBoundingSphere(); const s = m.geometry.boundingSphere, big = k[1] === '_' || k === 'stone' || k === 'plaster' || k === 'pave'; this.cull.push({ m, c: s.center.clone(), far: (big ? 620 : 330) * (this.q.far || 1) + s.radius }); } }
 
   block(i, j, R) {
     const r = blockRect(i, j), B = this.buckets(); this.slab(B.pave, B.prop, r.x0, r.z0, r.x1, r.z1); const L = { x0: r.x0 + SW, x1: r.x1 - SW, z0: r.z0 + SW, z1: r.z1 - SW };
-    if (r.kind === 'AZHAR') buildAzhar(this, B, r, R); else if (r.kind === 'HUSEIN') buildHussein(this, B, r, R); else if (r.kind === 'KHAN') buildKhan(this, B, r, L, R); else if (r.kind === 'PARK') this.park(B, r, R);
+    if (r.kind === 'AZHAR') buildAzhar(this, B, r, R); else if (r.kind === 'HUSEIN') buildHussein(this, B, r, R); else if (r.kind === 'KHAN') buildKhan(this, B, r, L, R); else if (r.kind === 'PARK') this.park(B, r, R); else if (WILAYAH[r.kind]) WILAYAH[r.kind](this, B, r, L, R);
     else { this.lots(B, L, r.kind, R, 'nsew'); this.solid.box(L.x0, L.z0, L.x1, L.z1, 60); }
     this.flush(B);
   }
@@ -109,9 +112,9 @@ export class City {
     if (sides.includes('e')) row(L.z0 + D, L.z1 - D, (a, b) => this.building(B, L.x1 - D, a, L.x1, b, kind, R, 'e'));
   }
   building(B, x0, z0, x1, z1, kind, R, street, o = {}) {
-    let st = kind; if (kind === 'mod') st = R.pick(['mod', 'mod', 'mod', 'brick', 'dt']); if (kind === 'brick') st = R.pick(['brick', 'brick', 'mod']); if (kind === 'flat') st = R.pick(['mod', 'brick', 'mod']); if (kind === 'dt') st = R.pick(['dt', 'dt', 'dt', 'mod']);
+    let st = kind; if (o.st) st = o.st; else if (kind === 'mod') st = R.pick(['mod', 'mod', 'mod', 'brick', 'dt']); else if (kind === 'brick') st = R.pick(['brick', 'brick', 'mod']); else if (kind === 'flat') st = R.pick(['mod', 'brick', 'mod']); else if (kind === 'dt') st = R.pick(['dt', 'dt', 'dt', 'mod']);
     const fl = o.floors || { mod: 5 + R.i(5), dt: 4 + R.i(4), brick: 4 + R.i(4), isl: 2 + R.i(2) }[st], G = o.g || 4.1, FH = 3.2, y0 = .15, yT = y0 + G + fl * FH, chunk = this.chunkAt((x0 + x1) / 2, (z0 + z1) / 2);
-    const tint = rgb({ mod: R.pick([0xffffff, 0xf4e4c8, 0xe9d2b4, 0xdfe0da, 0xf2d8c0, 0xd9c7a8]), dt: R.pick([0xffffff, 0xf6ead0, 0xe6dcc8, 0xf3dcc0, 0xdcd6c6]), brick: R.pick([0xffffff, 0xf0dcd0, 0xe0c8b8]), isl: R.pick([0xffffff, 0xf4e8d4, 0xe8dcc8]) }[st]), F = B['f_' + st], uo = R.i(8), vo = R.i(8);
+    const tint = rgb(o.tint ?? { mod: R.pick([0xffffff, 0xf4e4c8, 0xe9d2b4, 0xdfe0da, 0xf2d8c0, 0xd9c7a8]), dt: R.pick([0xffffff, 0xf6ead0, 0xe6dcc8, 0xf3dcc0, 0xdcd6c6]), brick: R.pick([0xffffff, 0xf0dcd0, 0xe0c8b8]), isl: R.pick([0xffffff, 0xf4e8d4, 0xe8dcc8]) }[st]), F = B['f_' + st], uo = R.i(8), vo = R.i(8);
     const side = { s: { o: [x0, z1], d: [1, 0], n: [0, 1], w: x1 - x0, ry: 0 }, n: { o: [x1, z0], d: [-1, 0], n: [0, -1], w: x1 - x0, ry: Math.PI }, e: { o: [x1, z1], d: [0, -1], n: [1, 0], w: z1 - z0, ry: Math.PI / 2 }, w: { o: [x0, z0], d: [0, 1], n: [-1, 0], w: z1 - z0, ry: -Math.PI / 2 } };
     for (const k of 'nsew') {
       const s = side[k], onSt = street.includes(k), bays = Math.max(1, Math.round(s.w / 3.2)), bw = s.w / bays, pt = (u, y, n = 0) => [s.o[0] + s.d[0] * u + s.n[0] * n, y, s.o[1] + s.d[1] * u + s.n[1] * n];
@@ -155,11 +158,11 @@ export class City {
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .78; this.putAt('bench', cx + Math.cos(a) * 9, .17, cz + Math.sin(a) * 9, Math.atan2(-Math.cos(a), -Math.sin(a)), { r: .7, h: .9 }); this.lamp(cx + Math.cos(a) * 11, cz + Math.sin(a) * 11, 0, true); }
     this.spots.park = [cx + 10, cz + 1];
   }
-  ring(R) { // deret gedung di balik batas peta
-    const B = this.buckets(), z0 = RZ[0] - WZ[0] / 2 - SW, z1 = RZ[4] + WZ[4] / 2 + SW, xe = RX[5] + WX[5] / 2 + SW; this.slab(B.pave, B.prop, RX[0] - 7.5, z0 - 14, xe + 30, z0 + SW); this.slab(B.pave, B.prop, RX[0] - 7.5, z1 - SW, xe + 30, z1 + 14); this.slab(B.pave, B.prop, xe - SW, z0 + SW, xe + 14, z1 - SW);
-    const row = (a0, a1, f) => { let a = a0; while (a < a1 - 1) { let w = 3.2 * (4 + R.i(4)); if (a1 - a - w < 11) w = a1 - a; f(a, a + w); a += w; } };
-    row(-372, xe + 20, (a, b) => { this.building(B, a, z0 - 14, b, z0, 'mod', R, 's'); this.building(B, a, z1, b, z1 + 14, 'mod', R, 'n'); }); row(z0, z1, (a, b) => this.building(B, xe, a, xe + 14, b, 'mod', R, 'w')); this.solid.box(-372, z0 - 14, xe + 20, z0, 60); this.solid.box(-372, z1, xe + 20, z1 + 14, 60); this.solid.box(xe, z0, xe + 14, z1, 60); this.flush(B);
-    for (const z of [RZ[0] - 12, RZ[4] + 12]) for (let x = -386; x < -373; x += 2.3) this.putAt('barrier', x, 0, z, 0, { r: 1.1, h: 1 });
+  ring(R) { // deret gedung di balik batas peta, dipotong per kolom agar mudah disembunyikan
+    const z0 = RZ[0] - WZ[0] / 2 - SW, z1 = RZ[NZ] + WZ[NZ] / 2 + SW, xe = RX[NX] + WX[NX] / 2 + SW, row = (a0, a1, f) => { let a = a0; while (a < a1 - 1) { let w = 3.2 * (4 + R.i(4)); if (a1 - a - w < 11) w = a1 - a; f(a, a + w); a += w; } };
+    for (let i = 0; i < NX; i++) { const B = this.buckets(), a = i ? RX[i] : RX[0] - 7.5, b = i < NX - 1 ? RX[i + 1] : xe + 30; this.slab(B.pave, B.prop, a, z0 - 14, b, z0 + SW); this.slab(B.pave, B.prop, a, z1 - SW, b, z1 + 14); row(i ? a : -372, i < NX - 1 ? b : xe + 20, (p, q) => { this.building(B, p, z0 - 14, q, z0, 'mod', R, 's'); this.building(B, p, z1, q, z1 + 14, 'mod', R, 'n'); }); this.flush(B); }
+    const B = this.buckets(); this.slab(B.pave, B.prop, xe - SW, z0 + SW, xe + 14, z1 - SW); row(z0, z1, (a, b) => this.building(B, xe, a, xe + 14, b, 'mod', R, 'w')); this.flush(B); this.solid.box(-372, z0 - 14, xe + 20, z0, 60); this.solid.box(-372, z1, xe + 20, z1 + 14, 60); this.solid.box(xe, z0, xe + 14, z1, 60);
+    for (const z of [RZ[0] - 12, RZ[NZ] + 12]) for (let x = -386; x < -373; x += 2.3) this.putAt('barrier', x, 0, z, 0, { r: 1.1, h: 1 });
   }
   corniche(R) {
     const { scene, M } = this, B = this.buckets(), x0 = -396, x1 = -387.5, a = -330, b = 340; this.slab(B.pave, B.prop, x0, a, x1, b); B.stone.box(x0 - .5, -6, a, x0 + .4, .55, b, .25, [1, 1, 1], 'wte'); // tanggul
@@ -171,16 +174,16 @@ export class City {
     this.boat = this.boats[4]; this.boat.position.set(-401, -2.35, 14); this.boat.rotation.y = 0; this.boat.userData.v = 0;
     this.dyn.push(() => { const t = U.uTime.value; for (const m of this.boats) { const u = m.userData; if (u.v) { m.position.z += Math.cos(m.rotation.y) * u.v * this.dt; if (Math.abs(m.position.z) > 420) m.position.z *= -.99; } m.position.y = -2.3 + Math.sin(t * .9 + u.p) * .06; m.rotation.z = Math.sin(t * .7 + u.p) * .035; m.rotation.x = Math.sin(t * .55 + u.p) * .02; } });
   }
-  streets(R) {
+  streets(R, i0, i1) {
     const { M } = this, B = this.buckets(); // median Jalan Al-Azhar
-    for (let i = 0; i < 5; i++) { const x0 = RX[i] + 14, x1 = RX[i + 1] - 14; this.slab(B.sand, B.prop, x0, -1.2, x1, 1.2); B.grass.quad([x0 + .5, .17, .8], [x1 - .5, .17, .8], [x1 - .5, .17, -.8], [x0 + .5, .17, -.8], [0, 0, (x1 - x0) / 5, .3]); for (let x = x0 + 5; x < x1 - 3; x += 13) { this.palm(x, 0, R); if (((x - x0) / 13 | 0) % 2) { this.lamp(x + 6, .12, 0); this.lamp(x + 6, -.12, Math.PI); } } }
+    for (let i = i0; i < i1; i++) { const x0 = RX[i] + 14, x1 = RX[i + 1] - 14; this.slab(B.sand, B.prop, x0, -1.2, x1, 1.2); B.grass.quad([x0 + .5, .17, .8], [x1 - .5, .17, .8], [x1 - .5, .17, -.8], [x0 + .5, .17, -.8], [0, 0, (x1 - x0) / 5, .3]); for (let x = x0 + 5; x < x1 - 3; x += 13) { this.palm(x, 0, R); if (((x - x0) / 13 | 0) % 2) { this.lamp(x + 6, .12, 0); this.lamp(x + 6, -.12, Math.PI); } } }
     this.flush(B);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < NZ; j++) for (let i = i0; i < i1; i++) {
       const r = blockRect(i, j), g = .75; const edge = (n, f) => { for (let k = 0; k < n; k++) f((k + .5) / n, k); };
-      const per = [['n', r.x1 - r.x0], ['s', r.x1 - r.x0], ['w', r.z1 - r.z0], ['e', r.z1 - r.z0]]; for (const [s, len] of per) { const main = (s === 's' && j === 1) || (s === 'n' && j === 2); edge(Math.floor(len / 9), (u, k) => { const x = s === 'w' ? r.x0 + g : s === 'e' ? r.x1 - g : lerp(r.x0 + 4, r.x1 - 4, u), z = s === 'n' ? r.z0 + g : s === 's' ? r.z1 - g : lerp(r.z0 + 4, r.z1 - 4, u), ry = { n: Math.PI, s: 0, w: -Math.PI / 2, e: Math.PI / 2 }[s]; if (r.kind === 'AZHAR' && s === 'n' && Math.abs(x - 110) < 7) return; const t = R(); if (k % 3 === 1 && !main) this.lamp(x, z, ry); else if (t < .34) this.tree(x, z, R); else if (t < .42) this.putAt('bin', x, .15, z, 0, { r: .28, h: .9, far: 110 }); else if (t < .5) this.putAt('bench', x, .15, z, ry + Math.PI, { r: .6, h: .9, far: 130 }); else if (t < .56) this.putAt('cart', x, .15, z, ry, { r: 1, h: 1.6, far: 130, m: 'prop' }); else if (t < .62) this.putAt('pot', x, .15, z, 0, { r: .42, h: .6, far: 110 }); }); }
+      const per = [['n', r.x1 - r.x0], ['s', r.x1 - r.x0], ['w', r.z1 - r.z0], ['e', r.z1 - r.z0]]; for (const [s, len] of per) { const main = (s === 's' && j === 1) || (s === 'n' && j === 2); edge(Math.floor(len / 9), (u, k) => { const x = s === 'w' ? r.x0 + g : s === 'e' ? r.x1 - g : lerp(r.x0 + 4, r.x1 - 4, u), z = s === 'n' ? r.z0 + g : s === 's' ? r.z1 - g : lerp(r.z0 + 4, r.z1 - 4, u), ry = { n: Math.PI, s: 0, w: -Math.PI / 2, e: Math.PI / 2 }[s]; if (r.kind === 'AZHAR' && s === 'n' && Math.abs(x - 110) < 7) return; for (const [ox, oz, or] of this.lowong) if (Math.hypot(x - ox, z - oz) < or) return; const t = R(); if (k % 3 === 1 && !main) this.lamp(x, z, ry); else if (t < .34) this.tree(x, z, R); else if (t < .42) this.putAt('bin', x, .15, z, 0, { r: .28, h: .9, far: 110 }); else if (t < .5) this.putAt('bench', x, .15, z, ry + Math.PI, { r: .6, h: .9, far: 130 }); else if (t < .56) this.putAt('cart', x, .15, z, ry, { r: 1, h: 1.6, far: 130, m: 'prop' }); else if (t < .62) this.putAt('pot', x, .15, z, 0, { r: .42, h: .6, far: 110 }); }); }
     }
     // kabel listrik melintang di jalan kecil
-    const pts = []; for (let k = 0; k < 90; k++) { const v = R() < .5, i = 1 + R.i(4), j = 1 + R.i(3); let a, b; if (v) { const z = lerp(RZ[0] + 12, RZ[4] - 12, R()); a = new V3(RX[i] - 8.6, R.r(6, 11), z); b = new V3(RX[i] + 8.6, R.r(6, 11), z + R.r(-5, 5)); } else { const z = [RZ[1], RZ[3]][R.i(2)], x = lerp(RX[1] + 12, RX[5] - 12, R()); a = new V3(x, R.r(6, 11), z - 8.6); b = new V3(x + R.r(-5, 5), R.r(6, 11), z + 8.6); } const S = 10; for (let s = 0; s < S; s++) for (const t of [s / S, (s + 1) / S]) { const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * .9; pts.push(p); } }
+    const pts = []; for (let k = 0; k < 90; k++) { const v = R() < .5, i = 1 + i0 + R.i(4); let a, b; if (v) { const z = lerp(RZ[0] + 12, RZ[4] - 12, R()); a = new V3(RX[i] - 8.6, R.r(6, 11), z); b = new V3(RX[i] + 8.6, R.r(6, 11), z + R.r(-5, 5)); } else { const z = [RZ[1], RZ[3]][R.i(2)], x = lerp(RX[i0 || 1] + 12, RX[i1] - 12, R()); a = new V3(x, R.r(6, 11), z - 8.6); b = new V3(x + R.r(-5, 5), R.r(6, 11), z + 8.6); } const S = 10; for (let s = 0; s < S; s++) for (const t of [s / S, (s + 1) / S]) { const p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * .9; pts.push(p); } }
     const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), mat(new THREE.LineBasicMaterial({ color: 0x15130f }), { key: 'line' })); this.scene.add(l);
   }
 }
