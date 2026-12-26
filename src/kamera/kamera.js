@@ -10,14 +10,14 @@ export class Kamera {
   // tepat di belakang pemain
   belakang(p) { this.yaw = p.arah + Math.PI; this.pitch = .2; this.siap = false; }
 
-  perbarui(dt, p, { ikut = false, layar = 1 } = {}) {
+  perbarui(dt, p, { ikut = false, layar = 1, miring = .2 } = {}) {
     this.lama += dt; const laju = p.laju;
-    if (ikut && this.lama > .7 && laju > 1) { const d = bedaSudut(this.yaw, p.arah + Math.PI); if (Math.abs(d) < 2.5) this.yaw += d * (1 - Math.exp(-dt * .9 * Math.min(1, laju / 4))); this.pitch = dekati(this.pitch, .2, .5, dt); }
+    if (ikut && this.lama > .7 && laju > 1) { const d = bedaSudut(this.yaw, p.arah + Math.PI); if (Math.abs(d) < 2.5) this.yaw += d * (1 - Math.exp(-dt * .9 * Math.min(1, laju / 4))); this.pitch = dekati(this.pitch, miring, .5, dt); }
     const ty = p.y + 1.38; if (!this.siap) { this.pusat.set(p.x, ty, p.z); this.nyata = this.jauh; this.siap = true; }
     this.pusat.x = dekati(this.pusat.x, p.x, 22, dt); this.pusat.z = dekati(this.pusat.z, p.z, 22, dt); this.pusat.y = dekati(this.pusat.y, ty, p.diTanah ? 9 : 14, dt);
     const c = Math.cos(this.pitch), dx = Math.sin(this.yaw) * c, dy = Math.sin(this.pitch), dz = Math.cos(this.yaw) * c, bebas = this.tabrakan.sinar(this.pusat.x, this.pusat.y, this.pusat.z, dx, dy, dz, this.jauh), tuju = Math.max(.35, bebas - .05);
     this.nyata = tuju < this.nyata ? dekati(this.nyata, tuju, 30, dt) : dekati(this.nyata, tuju, 4, dt); if (this.nyata > tuju + .35) this.nyata = tuju + .35;
-    const k = this.kamera; k.position.set(this.pusat.x + dx * this.nyata, this.pusat.y + dy * this.nyata, this.pusat.z + dz * this.nyata); if (this.guncang > .004) { const g = this.tenang ? 0 : this.guncang; k.position.x += (Math.random() - .5) * g; k.position.y += (Math.random() - .5) * g; k.position.z += (Math.random() - .5) * g; this.guncang *= Math.exp(-9 * dt); } k.lookAt(this.pusat.x, this.pusat.y + .12, this.pusat.z);
+    const k = this.kamera, q = { x: this.pusat.x + dx * this.nyata, z: this.pusat.z + dz * this.nyata }, y = this.pusat.y + dy * this.nyata; if (this.nyata > .9) this.tabrakan.dorong(q, .27, y - .06, y + .06); k.position.set(q.x, y, q.z); /* sedikit menjauh dari dinding di samping */ if (this.guncang > .004) { const g = this.tenang ? 0 : this.guncang; k.position.x += (Math.random() - .5) * g; k.position.y += (Math.random() - .5) * g; k.position.z += (Math.random() - .5) * g; this.guncang *= Math.exp(-9 * dt); } k.lookAt(this.pusat.x, this.pusat.y + .12, this.pusat.z);
     this.lariHalus = dekati(this.lariHalus, p.berlari ? 1 : 0, 4, dt); this.sudut(layar, this.lariHalus);
   }
   // Kamera percakapan: dari balik bahu pemain, melihat lawan bicara

@@ -10,6 +10,9 @@ import { Jalur } from '../src/npc/jalur.js';
 import { susunKota } from '../src/dunia/nasrCity.js';
 import { acakBerbenih } from '../src/inti/mat.js';
 import { MULAI } from '../src/dunia/peta.js';
+import { ANTARAN, PANGKALAN, Tuktuk } from '../src/kendaraan/tuktuk.js';
+import { diJalan } from '../src/dunia/peta.js';
+import { PETI } from '../src/urusan/tempatPeti.js';
 
 const kota = susunKota({ tambah() {} }), jalur = new Jalur(kota.padat);
 
@@ -44,3 +47,16 @@ test('pukulan beruntun mengalahkan haromi, dan semua jurus bekerja', () => {
 });
 test('Karkur lebih kuat dari haromi biasa, tetapi bisa dikalahkan', () => { const { p, l } = siap(true, 1); p.taruh(-124, -101.5); const lama = main(p, l, 90, () => { l.pukul(p); }); assert.ok(lama > 7 && lama < 80, `lama ${lama}`); assert.ok(l.kabar.some(k => k.kalah && k.bos)); });
 test('melesat tidak menembus dinding dan memakai tenaga', () => { const p = new Pemain(kota.padat), l = new Laga(kota.padat); p.taruh(-124.4, -57); p.arah = 0; for (let i = 0; i < 8; i++) { l.jeda.lesat = 0; p.tenaga = 100; l.lesat(p, { x: -1, z: 0 }); main(p, l, .3); for (let t = 0; t < .3; t += 1 / 60) { p.perbarui(1 / 60, { x: 0, z: 0 }); l.perbarui(1 / 60, p, () => {}); } } const q = { x: p.x, z: p.z }; kota.padat.dorong(q, .3, .5, 1.7); assert.ok(Math.hypot(q.x - p.x, q.z - p.z) < .1); assert.ok(p.tenaga < 100); });
+
+test('tempat perkara, laga, antar, peti, dan pangkalan tuktuk benar-benar kosong', () => {
+  const luas = (x, z) => { let r; for (r = .2; r < 3; r += .1) { const p = { x, z }; kota.padat.dorong(p, r, .5, 1.7); if (Math.hypot(p.x - x, p.z - z) > .02) break; } return r - .1; };
+  for (const g of TEMPAT_PERKARA) for (const [x, z, a] of g) { assert.ok(luas(x, z) >= .9, `perkara ${x}/${z} ${luas(x, z)}`); for (const m of [-.95, .95]) assert.ok(luas(x + Math.cos(a) * m, z - Math.sin(a) * m) >= .4, `pemeran ${x}/${z}`); }
+  for (const t of TEMPAT_LAGA) assert.ok(luas(t.x, t.z) >= 2.5, t.nama); for (const t of TEMPAT_ANTAR) assert.ok(luas(t.x, t.z) >= .8, t.nama); for (const [x, z] of PETI) assert.ok(luas(x, z) >= .45, `peti ${x}/${z}`); for (const p of PANGKALAN) assert.ok(luas(p.x, p.z) >= 1.4, p.nama);
+});
+
+test('rute tuktuk lewat aspal dan bisa disetir sampai tujuan', () => {
+  const j = new Jalur(kota.padat, true); for (const p of PANGKALAN) for (const k of ANTARAN) {
+    const r = j.cari(p.x, p.z, k.x, k.z), nama = `${p.nama} ke ${k.nama}`; assert.ok(r, nama); let aspal = 0, n = 0; for (let i = 0; i + 1 < r.length; i++) for (let q = 0; q < 1; q += .05) { n++; aspal += diJalan(r[i][0] + (r[i + 1][0] - r[i][0]) * q, r[i][1] + (r[i + 1][1] - r[i][1]) * q); } assert.ok(aspal / n > .85, `${nama} aspal ${aspal / n}`);
+    const t = new Tuktuk(kota.padat, p); let i = 1, w = 0; while (w < 60 && Math.hypot(k.x - t.x, k.z - t.z) > 8) { while (i < r.length - 1 && Math.hypot(r[i][0] - t.x, r[i][1] - t.z) < 4) i++; const x = r[i][0] - t.x, z = r[i][1] - t.z, l = Math.hypot(x, z) || 1; t.perbarui(1 / 30, { x: x / l, z: z / l, lari: false }); w += 1 / 30; } assert.ok(w < 60, `${nama} tersangkut di ${t.x.toFixed(1)}/${t.z.toFixed(1)}`);
+  }
+});

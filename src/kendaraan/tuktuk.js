@@ -4,6 +4,8 @@ import { bedaSudut, dekati, jepit } from '../inti/mat.js';
 
 export const SEWA_TUKTUK = 10;
 export const PANGKALAN = [{ nama: 'Darrasah', x: -99.4, z: -9.6, arah: Math.PI / 2, warna: 0 }, { nama: 'Hayy Asyir', x: -36.4, z: 47.4, arah: Math.PI, warna: 1 }, { nama: 'Kampus', x: 36, z: -9.4, arah: -Math.PI / 2, warna: 2 }];
+// Tujuan penumpang tuktuk: semuanya di tepi jalan
+export const ANTARAN = [{ nama: 'Gerbang Darrasah', x: -119, z: -10.6 }, { nama: 'Halte An-Nahhas', x: -52, z: 10.4 }, { nama: 'Gerbang Kampus', x: 60, z: -10.4 }, { nama: 'Imarah 14', x: -47, z: 62.4 }, { nama: 'Ujung Timur', x: 118, z: 10.4 }, { nama: 'Toko Buku Al-Fikr', x: -28, z: 21 }];
 const SANTAI = 8.4, PACU = 12.8, MUNDUR = 2.8;
 
 export class Tuktuk {

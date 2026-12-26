@@ -4,9 +4,9 @@ import { PERKARA } from './perkara.js';
 
 // Tempat berdirinya pemeran: [x, z, arah hadap adegan]
 export const TEMPAT_PERKARA = [
-  [[-123.8, -46.4, 0], [-128, -14.6, 0], [-29, 63.2, 0], [47, -13.2, 0]],
-  [[-107.4, -73, 0], [-140, -49.6, 0], [-12, 63, 0], [-62, -18.6, 0]],
-  [[-98.4, -40.6, 0], [-112.6, -14.4, 0], [-78, 63, 0], [34, -13.4, 0]],
+  [[-123.8, -46.4, 0], [-128, -14.6, 0], [-20, 61, 0], [22, -10.8, 0]],
+  [[-107.4, -73, 0], [-140, -49.6, 0], [-12, 61, 0], [-62, -18.6, 0]],
+  [[-94.5, -40, 0], [-110, -14, 0], [-78, 61.2, 0], [80, -10.8, 0]],
 ];
 export const TEMPAT_LAGA = [
   { nama: 'tanah lapang di balik kota tua', x: -124, z: -104 }, { nama: 'gang di utara alun-alun', x: -139, z: -71.8 }, { nama: 'halaman belakang Hayy Asyir', x: -67, z: 36 }, { nama: 'lahan kosong dekat tembok', x: -147, z: -108 },
