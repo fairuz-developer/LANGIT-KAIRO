@@ -208,7 +208,7 @@ async function mulai() {
 
   addEventListener('resize', () => grafis.ukur()); grafis.saatHilang = () => ui.gagal('Gambar terputus', 'Perangkat menghentikan tampilan 3D. Muat ulang halaman ini untuk melanjutkan.');
   pakai(data.rupa); aturMutu(mutu); terapkan(); keJudul(); game.langkah(.016); game.gambar(); ui.$('muat').hidden = true; if (new URLSearchParams(location.search).has('uji')) window.game = game;
-  let lama = performance.now(); grafis.r.setAnimationLoop(w => { const dt = Math.max(0, (w - lama) / 1000); lama = w; if (game.manual) return; game.langkah(Math.min(dt, .1)); game.gambar(); grafis.pantau(dt); });
+  let lama = performance.now(); grafis.r.setAnimationLoop(w => { const dt = Math.max(0, (w - lama) / 1000); lama = w; if (game.manual) return; game.langkah(Math.min(dt, .1)); grafis.pantau(dt); game.gambar(); }); // mutu diganti sebelum menggambar, supaya layar tidak berkedip gelap
 }
 
 mulai().catch(e => { console.error(e); ui.gagal('Game belum bisa dibuka', 'Browser ini perlu WebGL 2. Coba perbarui browser, atau buka dengan Chrome, Edge, Firefox, atau Safari terbaru.'); });
