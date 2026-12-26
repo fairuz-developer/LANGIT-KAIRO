@@ -21,6 +21,7 @@ export const ZEBRA = [[-41, 0, 3, 20], [60, 0, 3, 20], [-32, 15, 10, 3], [-32, 5
 // Kawasan berpagar atau terbuka: [x0, z0, x1, z1]
 export const KAMPUS = [2, -122, 132, -13];
 export const TAMAN = [-72, -66, -8, -13];
+export const KOTA_TUA = [-158, -128, -82, -10]; // kawasan Darrasah
 // Jalan setapak di taman dan kampus: [x0, z0, x1, z1]
 export const SETAPAK = [
   [-52, -65, -48, -12], [-71, -32, -9, -28.5], [-40, -29, -9, -16],
@@ -42,20 +43,26 @@ export const TEMPAT = {
   taman: { nama: 'Taman Hayy Asyir', x: -50, z: -30, arah: 0 },
   masjid: { nama: 'Masjid Ar-Rahmah', x: -24, z: -28.5, arah: 0 },
   lapangan: { nama: 'Lapangan Bola', x: -60, z: -50, arah: 0 },
+  darrasah: { nama: 'Gerbang Darrasah', x: -119, z: -13.6, arah: 0 },
+  maidan: { nama: 'Alun-alun Darrasah', x: -119, z: -48.6, arah: 0 },
+  masjidtua: { nama: 'Masjid As-Salam', x: -147, z: -49.6, arah: 0 },
+  kios: { nama: 'Kios Tanah Air', x: -109.6, z: -48.6, arah: Math.PI / 2 },
+  tembok: { nama: 'Tembok Kota Tua', x: -119, z: -100, arah: 0 },
 };
 // Pemberhentian mikrobus di Jalan An-Nahhas. Tiap nama punya tempat tunggu di kedua sisi jalan.
-export const HENTIAN = [{ nama: 'Ujung Barat', x: -112 }, { nama: 'Halte An-Nahhas', x: -52 }, { nama: 'Gerbang Kampus', x: 47 }, { nama: 'Ujung Timur', x: 122 }];
+export const HENTIAN = [{ nama: 'Darrasah', x: -112 }, { nama: 'Halte An-Nahhas', x: -52 }, { nama: 'Gerbang Kampus', x: 47 }, { nama: 'Ujung Timur', x: 122 }];
 export const MULAI = { x: -48.6, z: 60.5, arah: Math.PI / 2 };
 
 export const dalam = ([x0, z0, x1, z1], x, z) => x > x0 && x < x1 && z > z0 && z < z1;
 export function namaWilayah(x, z) {
   if (dalam(KAMPUS, x, z)) return 'Kampus Al-Azhar';
   if (dalam(TAMAN, x, z)) return 'Taman Hayy Asyir';
+  if (dalam(KOTA_TUA, x, z)) return 'Darrasah';
   const j = JALAN.find(j => (j.arah === 'h' ? Math.abs(z - j.p) < j.w / 2 + TROTOAR && x > j.a && x < j.b : Math.abs(x - j.p) < j.w / 2 + TROTOAR && z > j.a && z < j.b));
   return j ? j.nama : z > 0 ? 'Hayy Asyir' : 'Nasr City';
 }
 // Jenis permukaan untuk bunyi langkah kaki
-const PASIR = [[-78, 25, -56, 47], [-10, 25, 14, 47], [100, 10, 170, 128], [-70, -64, -53.5, -36]];
+const PASIR = [[-78, 25, -56, 47], [-10, 25, 14, 47], [100, 10, 170, 128], [-70, -64, -53.5, -36], [-158, -122, -83, -88]];
 export const permukaan = (x, z) => (PASIR.some(q => dalam(q, x, z)) ? 'Tanah' : (dalam(KAMPUS, x, z) || dalam(TAMAN, x, z)) && !SETAPAK.some(q => dalam(q, x, z)) ? 'Rumput' : 'Batu');
 // Badan jalan (bukan trotoar) pada titik ini?
 export const diJalan = (x, z) => JALAN.some(j => (j.arah === 'h' ? Math.abs(z - j.p) < j.w / 2 && x > j.a && x < j.b : Math.abs(x - j.p) < j.w / 2 && z > j.a && z < j.b));

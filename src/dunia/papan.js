@@ -1,5 +1,6 @@
 // Papan nama toko: semua tulisan dilukis di satu kanvas, supaya cukup satu gambar untuk seluruh kota.
 import * as T from 'three';
+import { ikutKabut } from '../inti/bahan.js';
 
 // [tulisan Arab, tulisan Latin, warna latar, warna tulisan]
 export const PAPAN = {
@@ -26,6 +27,15 @@ export const PAPAN = {
   tutup: ['الطريق مغلق', 'Wilayah berikutnya sedang dibangun', '#f2b81f', '#241a08'],
   taman: ['حديقة الحي العاشر', 'Taman Hayy Asyir', '#2d6b3c', '#ffffff'],
   masjid: ['مسجد الرحمة', 'Masjid Ar-Rahmah', '#14523c', '#ffe9b0'],
+  darrasah: ['الدراسة', 'Darrasah', '#1f3f7a', '#ffffff'],
+  masjidtua: ['مسجد السلام', 'Masjid As-Salam', '#1d4a3a', '#ffe2a0'],
+  attar: ['عطارة البركة', 'Rempah Al-Barakah', '#1e6b46', '#fff0c8'],
+  lampu: ['فوانيس الشرق', 'Lentera Timur', '#7a1f2a', '#ffd98a'],
+  kitab: ['كتب قديمة', 'Kitab Bekas', '#b8521f', '#fff4dc'],
+  khayyat: ['خياط الأناقة', 'Penjahit', '#24406e', '#ffffff'],
+  nafaq: ['نفق المشاة', 'Penyeberangan Bawah Tanah', '#1f3f7a', '#ffffff'],
+  kios: ['كشك إندونيسيا', 'Kios Tanah Air', '#b3261e', '#ffffff'],
+  asrama: ['سكن الطلبة', 'Flat Mahasiswa', '#1f5f4a', '#ffffff'],
 };
 export const NAMA_PAPAN = Object.keys(PAPAN);
 const KOLOM = 3, BARIS = Math.ceil(NAMA_PAPAN.length / KOLOM), W = 512, H = 128;
@@ -54,7 +64,7 @@ export class KumpulanPapan {
   jadi(seragam) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(this.u, 2)); g.setIndex(this.i);
     const t = new T.CanvasTexture(lukisPapan()); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
-    const b = new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0 }); const m = new T.Mesh(g, b); m.receiveShadow = true; m.onBeforeRender = () => { b.emissiveIntensity = seragam.malam.value * .75; };
+    const b = ikutKabut(new T.MeshLambertMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0 })); const m = new T.Mesh(g, b); m.receiveShadow = true; m.onBeforeRender = () => { b.emissiveIntensity = seragam.malam.value * .75; };
     return m;
   }
 }

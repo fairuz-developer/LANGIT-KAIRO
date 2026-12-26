@@ -1,6 +1,6 @@
 // Ruang kelas: dibangun jauh di luar kota, lalu pemain dipindahkan ke sini saat kuliah.
 import * as T from 'three';
-import { CORAK as C, bahanGaris, bahanKota } from '../inti/bahan.js';
+import { CORAK as C, bahanKota } from '../inti/bahan.js';
 import { BENTUK, Cetak, Kuas } from '../inti/cetak.js';
 
 export const RUANG = { x: 0, z: -420 }; // titik tengah ruangan
@@ -33,7 +33,7 @@ export class RuangKelas {
     // kipas angin dan lampu
     this.kipas = []; for (const z of [-1.4, 2.4]) { k.batang([0, H, z], [0, H - .55, z], .02, BESI, T0); k.tabung(0, H - .68, z, .11, .13, 0xe9e4d8, { garis: false, sisi: 12 }); }
     for (const x of [-3, 3]) for (const z of [-2, 2]) k.kotak(x, H - .07, z, .16, .06, 1.3, 0xfffdf2, T0);
-    const bahan = bahanKota(), [m, g] = c.jadi(bahan, bahanGaris()); this.isi = new T.Group(); m.receiveShadow = true; this.isi.add(m, g); if (m.userData.kecil) this.isi.add(m.userData.kecil);
+    const bahan = bahanKota(), [m] = c.jadi(bahan); this.isi = new T.Group(); m.receiveShadow = true; this.isi.add(m); if (m.userData.kecil) this.isi.add(m.userData.kecil);
     for (const z of [-1.4, 2.4]) { const b = new Cetak(), kb = new Kuas(b); for (let i = 0; i < 3; i++) kb.bentuk(BENTUK.kotak(), Math.cos(i * Math.PI * 2 / 3) * .55, 0, Math.sin(i * Math.PI * 2 / 3) * .55, .95, .015, .17, 0xd8cfb8, { garis: false, kecil: false, ry: -i * Math.PI * 2 / 3 }); const q = b.jadi(bahan)[0]; q.position.set(RUANG.x, H - .62, RUANG.z + z); this.kipas.push(q); this.isi.add(q); }
     const atap = new T.Mesh(new T.PlaneGeometry(L * 2, P * 2).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0xddd3bd, fog: false })); atap.position.set(RUANG.x, H, RUANG.z); this.isi.add(atap);
     // tulisan kapur

@@ -5,13 +5,13 @@ import { tinggiTanah } from './tanah.js';
 const PETAK = 8, kunci = (i, j) => (i + 512) * 1024 + j + 512;
 
 export class Tabrakan {
-  constructor() { this.petak = new Map(); this.jumlah = 0; this.cap = 0; }
+  constructor() { this.petak = new Map(); this.semua = []; this.jumlah = 0; this.cap = 0; }
 
   kotak(x, z, px, pz, putar, y0, y1) { return this.#daftar({ x, z, px, pz, c: Math.cos(putar), s: Math.sin(putar), y0, y1, jauh: Math.hypot(px, pz), cap: 0 }); }
   bulat(x, z, r, y0, y1) { return this.#daftar({ x, z, r, y0, y1, jauh: r, cap: 0 }); }
 
   #daftar(b) {
-    this.jumlah++;
+    this.jumlah++; this.semua.push(b);
     for (let i = Math.floor((b.x - b.jauh) / PETAK); i <= Math.floor((b.x + b.jauh) / PETAK); i++) for (let j = Math.floor((b.z - b.jauh) / PETAK); j <= Math.floor((b.z + b.jauh) / PETAK); j++) {
       const k = kunci(i, j); let isi = this.petak.get(k); if (!isi) this.petak.set(k, isi = []); isi.push(b);
     }

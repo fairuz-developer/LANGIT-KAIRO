@@ -48,7 +48,7 @@ async function mulai() {
   const bayang = new T.Mesh(new T.CircleGeometry(.34, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x1c2430, transparent: true, opacity: .17, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); adegan.add(bayang);
 
   const pakai = rupa => { if (tokoh) { adegan.remove(tokoh.akar); tokoh.buang(); } tokoh = buatTubuh(rupa); tokoh.gerak = new GerakTubuh(tokoh); tokoh.gerak.langkahKaki = lari => { if (game.keadaan === 'main') bunyi('langkah' + permukaan(pemain.x, pemain.z), { keras: .3 + .3 * lari, laju: .94 + Math.random() * .12 }); }; adegan.add(tokoh.akar); tokoh.akar.rotation.order = 'YXZ'; game.tokoh = tokoh; };
-  const suara = game.suara = new Suara(), terapkan = () => { ui.terapkan(data.atur); suara.atur(data.atur); seragam.tebal.value = data.atur.garis; };
+  const suara = game.suara = new Suara(), terapkan = () => { ui.terapkan(data.atur); suara.atur(data.atur); };
   const aturMutu = n => { mutu = n; grafis.atur(n, langit); }; game.aturMutu = aturMutu;
   const bunyi = (nama, op) => suara.bunyi(nama, op); ui.akar.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.dataset.beli && !b.dataset.pakai) bunyi('klik', { keras: .5 }); }); ui.saatKetuk = () => bunyi('kapur', { keras: .5 });
   tampilWarga.saatLangkah = o => { if (Math.hypot(o.x - pemain.x, o.z - pemain.z) < 9) bunyi('langkah' + permukaan(o.x, o.z), { x: o.x, z: o.z, keras: .28, laju: .92 + Math.random() * .16 }); };
@@ -204,7 +204,7 @@ async function mulai() {
     tokoh.akar.position.set(pemain.x, pemain.y, pemain.z); tokoh.akar.rotation.set(0, pemain.arah, kendara ? kendara.miring : 0); tokoh.akar.visible = s !== 'judul' && !naik && !(m && kamera.nyata < .95); const lantai = padat.lantai(pemain.x, pemain.z, pemain.y, .1); bayang.position.set(pemain.x, lantai + .03, pemain.z); bayang.scale.setScalar(Math.max(.35, 1 - (pemain.y - lantai) * .16)); bayang.visible = tokoh.akar.visible && !kendara; { const q = s === 'judul' || s === 'buat' ? null : kendara || kehidupan?.sepeda; tampilSepeda.perbarui(q, q ? (kendara ? kendara.y : padat.lantai(q.x, q.z, .4)) : 0, !!kendara); }
     k.updateMatrixWorld(); suara.perbarui(dt, { jam: waktu.jam, keadaan: s, kamera: k, pemain: s === 'judul' ? { x: -32, z: 50 } : pemain, mobil: lalu.mobil, kendara }); tampilWarga.perbarui(hidup ? dt : 0, k, grafis.mutu, s === 'buat' ? pemain : null); tampilLalu.perbarui(k, grafis.mutu); dunia.perbarui(hidup ? dt : 0, waktu.jam, s === 'judul' ? { x: -32, z: 30 } : pemain, k, grafis.mutu);
   };
-  game.gambar = () => grafis.r.render(adegan, kamera.kamera);
+  game.gambar = () => grafis.gambar(kamera.kamera);
 
   addEventListener('resize', () => grafis.ukur()); grafis.saatHilang = () => ui.gagal('Gambar terputus', 'Perangkat menghentikan tampilan 3D. Muat ulang halaman ini untuk melanjutkan.');
   pakai(data.rupa); aturMutu(mutu); terapkan(); keJudul(); game.langkah(.016); game.gambar(); ui.$('muat').hidden = true; if (new URLSearchParams(location.search).has('uji')) window.game = game;

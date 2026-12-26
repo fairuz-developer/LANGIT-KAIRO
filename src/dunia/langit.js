@@ -1,65 +1,58 @@
-// Langit, matahari, bulan, awan, dan pergantian siang-malam. Jam-nya sendiri diatur di folder waktu.
+// Langit, matahari, bulan, awan tipis, kabut debu, dan pergantian siang-malam. Jam-nya sendiri diatur di folder waktu.
 import * as T from 'three';
 import { seragam } from '../inti/bahan.js';
-import { BENTUK } from '../inti/cetak.js';
-import { acakBerbenih, campur, halus, TAU } from '../inti/mat.js';
+import { LAPIS_MAKRO } from '../inti/corak.js';
+import { campur, halus } from '../inti/mat.js';
 
-// Tiap baris: jam, langit atas, kaki langit, warna cahaya, kuat cahaya, teduh dari atas, teduh dari tanah, kuat teduh
+// Tiap baris: jam, langit atas, kaki langit (juga warna kabut), kabut di arah matahari, cahaya, kuat cahaya, teduh dari atas, teduh dari tanah, kuat teduh, pencahayaan kamera
 const JADWAL = [
-  [0, 0x0f1838, 0x3a4470, 0xa9bcf0, .8, 0x6c7bc0, 0x565072, 1.6],
-  [4.6, 0x16204a, 0x5d5a86, 0xa9bcf0, .65, 0x7480c4, 0x5e5274, 1.55],
-  [6, 0x6a8fbd, 0xecc6a4, 0xffc796, 1.5, 0xb6b9e2, 0xc99a84, 1.5],
-  [8, 0x6b9cc4, 0xe6e6dc, 0xffeccd, 2.2, 0xbfd0ee, 0xd9bd98, 1.6],
-  [12, 0x5f95c2, 0xe0e7e8, 0xfff6e6, 2.45, 0xc4d6f0, 0xdcc4a0, 1.65],
-  [15.5, 0x6a99c2, 0xebe3d1, 0xffeccb, 2.3, 0xc0ccea, 0xdcbd96, 1.6],
-  [17.2, 0x6d86b0, 0xeebd90, 0xffbe7e, 1.9, 0xbdaedd, 0xd0987c, 1.5],
-  [18.7, 0x37407f, 0xc97f86, 0xd99ab4, .55, 0x8a84c4, 0x86637e, 1.4],
-  [20, 0x121b42, 0x434a7a, 0xa9bcf0, .75, 0x707dc4, 0x5a5276, 1.6],
-  [24, 0x0f1838, 0x3a4470, 0xa9bcf0, .8, 0x6c7bc0, 0x565072, 1.6],
+  [0, 0x0a1230, 0x232c50, 0x2c3866, 0x9db4f0, .9, 0x4a5c9a, 0x33304a, 1.63, 1],
+  [4.6, 0x111a40, 0x4a466e, 0x6a5878, 0x9db4f0, .7, 0x5a68a6, 0x40384e, 1.63, 1],
+  [6, 0x6f86ac, 0xe8b18a, 0xffc07a, 0xffb27a, 2.6, 0xa9a6c8, 0xb98a68, 2.13, 1],
+  [8, 0x7fa3c4, 0xe9d2b2, 0xffe2b0, 0xffdcae, 4.3, 0xb6c2dc, 0xcfa680, 2.34, .95],
+  [12, 0x6f9cc6, 0xe3dac6, 0xfff0d0, 0xfff0d8, 4.9, 0xbccbe4, 0xd2ae86, 2.41, .9],
+  [15, 0x7c9fc0, 0xe9d2ae, 0xffe6b0, 0xffe2b0, 4.6, 0xb8c0d8, 0xcfa478, 2.27, .95],
+  [16.6, 0x8b93ac, 0xeab78c, 0xffc888, 0xffc184, 4.2, 0xb4aec6, 0xc78f68, 2.13, 1],
+  [17.8, 0x7a6f92, 0xe29a78, 0xffab6a, 0xff9f5e, 3.2, 0xa693b2, 0xb47a62, 1.99, 1.05],
+  [18.7, 0x3a3a6c, 0xa8687a, 0xd8806a, 0xd98a90, .7, 0x7268a2, 0x6a4a5c, 1.85, 1.05],
+  [20, 0x0e1636, 0x2c3258, 0x34406c, 0x9db4f0, .9, 0x4e5e9e, 0x3a3248, 1.7, 1],
+  [24, 0x0a1230, 0x232c50, 0x2c3866, 0x9db4f0, .9, 0x4a5c9a, 0x33304a, 1.63, 1],
 ];
 
 export class Langit {
   constructor(adegan) {
-    this.adegan = adegan; this.arah = new T.Vector3(0, 1, 0); this.matahari = new T.Vector3(); this.bulan = new T.Vector3(); this.w = new T.Color();
-    this.cahaya = new T.DirectionalLight(0xffffff, 2); this.teduh = new T.HemisphereLight(0xffffff, 0xffffff, 1.3); adegan.add(this.cahaya, this.cahaya.target, this.teduh); adegan.fog = new T.Fog(0xffffff, 60, 330);
-    this.u = { atas: { value: new T.Color() }, bawah: { value: new T.Color() }, matahari: { value: this.matahari }, bulan: { value: this.bulan }, malam: seragam.malam, waktu: seragam.waktu };
+    this.adegan = adegan; this.arah = new T.Vector3(0, 1, 0); this.matahari = new T.Vector3(); this.bulan = new T.Vector3(); this.w = new T.Color(); this.pajanan = 1;
+    this.cahaya = new T.DirectionalLight(0xffffff, 2); this.teduh = new T.HemisphereLight(0xffffff, 0xffffff, 1.3); adegan.add(this.cahaya, this.cahaya.target, this.teduh);
+    this.u = { atas: seragam.langitAtas, bawah: seragam.kabutWarna, surya: seragam.kabutSurya, corak: seragam.petaCorak, matahari: { value: this.matahari }, bulan: { value: this.bulan }, arah: seragam.arahCahaya, malam: seragam.malam, waktu: seragam.waktu };
     this.kubah = new T.Mesh(new T.SphereGeometry(480, 32, 20), new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false, fog: false, uniforms: this.u,
+      side: T.BackSide, depthWrite: false, uniforms: this.u,
       vertexShader: 'varying vec3 vA; void main(){ vA = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `uniform vec3 atas, bawah, matahari, bulan; uniform float malam, waktu; varying vec3 vA;
+      fragmentShader: `uniform vec3 atas, bawah, surya, matahari, bulan, arah; uniform float malam, waktu; uniform mediump sampler2DArray corak; varying vec3 vA;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-        void main(){ vec3 a = normalize(vA); vec3 c = mix(bawah, atas, smoothstep(-.04, .55, a.y)); float siang = 1. - malam, r = acos(clamp(dot(a, matahari), -1., 1.));
-          c += vec3(1.,.8,.5) * (.38 * exp(-r * 5.) + .25 * exp(-r * 16.)) * siang; c = mix(c, vec3(1.,.97,.86), smoothstep(.052, .046, r) * siang);
-          float m = acos(clamp(dot(a, bulan), -1., 1.)), m2 = acos(clamp(dot(a, normalize(bulan + vec3(.022,.018,0.))), -1., 1.)); c += vec3(.5,.6,.9) * .22 * exp(-m * 9.) * malam; c = mix(c, vec3(1.,.97,.88), smoothstep(.046, .042, m) * smoothstep(.038, .043, m2) * malam);
-          if (malam > .05 && a.y > 0.) { vec2 q = vec2(atan(a.z, a.x) * 30., a.y * 38.), g = floor(q); float b = h(g); vec2 p = fract(q) - .5 - (vec2(h(g + 3.), h(g + 7.)) - .5) * .7; c += vec3(1.,.96,.86) * step(.80, b) * smoothstep(.06 + .05 * h(g + 1.), 0., length(p)) * malam * (.6 + .4 * sin(waktu * (1. + b * 2.) + b * 90.)); }
+        void main(){ vec3 a = normalize(vA); float siang = 1. - malam, k = max(0., dot(a, arah)); vec3 kaki = mix(bawah, surya, .65 * k * k * k * k), c = mix(kaki, atas, smoothstep(.02, .62, a.y));
+          if (a.y > .015) { vec2 q = a.xz / (a.y + .16) * .085 + waktu * .00022; float d = texture(corak, vec3(q * vec2(.55, 1.5), float(${LAPIS_MAKRO}))).r * .62 + texture(corak, vec3(q * vec2(1.9, 5.2) + .3, float(${LAPIS_MAKRO}))).r * .38; float w = smoothstep(.47, .74, d) * smoothstep(.02, .20, a.y); vec3 awan = mix(mix(kaki, vec3(1.), .30) * 1.10, surya * 1.25, k * k * .7); c = mix(c, awan, w * (.72 - .45 * malam)); }
+          float r = acos(clamp(dot(a, matahari), -1., 1.)); c += surya * (.55 * exp(-r * 6.) + .5 * exp(-r * 20.)) * siang; c = mix(c, vec3(4., 3.4, 2.4), smoothstep(.036, .030, r) * siang);
+          float m = acos(clamp(dot(a, bulan), -1., 1.)), m2 = acos(clamp(dot(a, normalize(bulan + vec3(.022,.018,0.))), -1., 1.)); c += vec3(.10,.13,.24) * exp(-m * 9.) * malam; c = mix(c, vec3(1.,.96,.84), smoothstep(.036, .033, m) * smoothstep(.030, .035, m2) * malam);
+          if (malam > .05 && a.y > 0.) { vec2 q = vec2(atan(a.z, a.x) * 30., a.y * 38.), g = floor(q); float b = h(g); vec2 p = fract(q) - .5 - (vec2(h(g + 3.), h(g + 7.)) - .5) * .7; c += vec3(1.,.94,.82) * step(.80, b) * smoothstep(.05 + .04 * h(g + 1.), 0., length(p)) * malam * (.5 + .3 * sin(waktu * (1. + b * 2.) + b * 90.)); }
           gl_FragColor = vec4(c, 1.);
+          #include <tonemapping_fragment>
           #include <colorspace_fragment>
-        }` })); this.kubah.renderOrder = -10; this.kubah.frustumCulled = false; adegan.add(this.kubah); this.#awan();
-  }
-
-  #awan() { // awan gumpal ala latar anime
-    const acak = acakBerbenih(5), n = 12, isi = 9, bahan = new T.MeshBasicMaterial({ fog: false }); this.uTerang = { value: new T.Color() }; this.uGelap = { value: new T.Color() };
-    bahan.onBeforeCompile = s => { s.uniforms.terang = this.uTerang; s.uniforms.gelap = this.uGelap; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = normal.y;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; uniform vec3 terang, gelap;').replace('#include <color_fragment>', 'diffuseColor.rgb = mix(gelap, terang, smoothstep(-.35, .35, vT));'); };
-    this.awan = new T.InstancedMesh(BENTUK.bola(14), bahan, n * isi); this.awan.frustumCulled = false; this.bagian = [];
-    for (let i = 0; i < n; i++) { const a = i / n * TAU + acak.antara(-.2, .2), r = acak.antara(290, 380), y = acak.antara(85, 160), u = acak.antara(.7, 1.6); for (let j = 0; j < isi; j++) { const q = (j - (isi - 1) / 2) * 8 * u; this.bagian.push({ a, r, y, q, s: (15 - Math.abs(j - 4) * 2.8) * u * acak.antara(.75, 1.15), d: acak.antara(-1, 5) * u, k: acak.antara(-7, 7) }); } } this.adegan.add(this.awan);
+        }` })); this.kubah.renderOrder = 10; this.kubah.frustumCulled = false; adegan.add(this.kubah); // digambar terakhir supaya bagian yang tertutup gedung tidak dihitung
   }
 
   perbarui(dt, j, pusat) {
     let i = 0; while (JADWAL[i + 1][0] < j) i++; const a = JADWAL[i], b = JADWAL[i + 1], t = (j - a[0]) / (b[0] - a[0]), warna = (n, c) => c.setHex(a[n]).lerp(this.w.setHex(b[n]), t);
-    warna(1, this.u.atas.value); warna(2, this.u.bawah.value); warna(3, this.cahaya.color); warna(5, this.teduh.color); warna(6, this.teduh.groundColor); this.teduh.intensity = campur(a[7], b[7], t); seragam.malam.value = 1 - halus(5.2, 6.4, j) + halus(17.9, 19.2, j); seragam.waktu.value += dt;
+    warna(1, this.u.atas.value); warna(2, this.u.bawah.value); warna(3, this.u.surya.value); warna(4, this.cahaya.color); warna(6, this.teduh.color); warna(7, this.teduh.groundColor); this.teduh.intensity = campur(a[8], b[8], t); this.pajanan = campur(a[9], b[9], t); seragam.malam.value = 1 - halus(5.2, 6.4, j) + halus(17.9, 19.2, j); seragam.waktu.value += dt;
     // matahari terbit di timur dan terbenam di barat, condong ke selatan seperti di Mesir
-    const s = (j - 6) / 12.6 * Math.PI, m = ((j - 18.4 + 24) % 24) / 11.6 * Math.PI; this.matahari.set(Math.cos(s), s > 0 && s < Math.PI ? Math.sin(s) ** .75 * 1.2 : -.4, .5).normalize(); this.bulan.set(Math.cos(m) * .8, Math.max(-.3, Math.sin(m) * .8), .5).normalize();
+    const s = (j - 6) / 12.6 * Math.PI, m = ((j - 18.4 + 24) % 24) / 11.6 * Math.PI; this.matahari.set(Math.cos(s), s > 0 && s < Math.PI ? Math.sin(s) ** .75 : -.4, .55).normalize(); this.bulan.set(Math.cos(m) * .8, Math.max(-.3, Math.sin(m) * .8), .5).normalize();
     const siang = j > 5.6 && j < 18.8; this.arah.copy(siang ? this.matahari : this.bulan); this.arah.y = Math.max(.34, this.arah.y); this.arah.normalize(); seragam.arahCahaya.value.copy(this.arah);
-    this.cahaya.intensity = campur(a[4], b[4], t) * halus(0, .35, Math.min(Math.abs(j - 5.6), Math.abs(j - 18.8))); this.adegan.fog.color.copy(this.u.bawah.value).lerp(this.u.atas.value, .1); this.kubah.position.set(pusat.x, 0, pusat.z);
-    const g = seragam.malam.value; this.uTerang.value.set(0xffffff).lerp(this.u.bawah.value, .22 + g * .55); this.uGelap.value.copy(this.u.bawah.value).lerp(this.u.atas.value, .42 + g * .2);
-    const M = Langit.#m; this.bagian.forEach((q, n) => { const A = q.a + seragam.waktu.value * .0011, R = q.r + q.k; M.makeScale(q.s, q.s * .66, q.s * .8); M.setPosition(pusat.x + Math.cos(A) * R - Math.sin(A) * q.q, q.y + q.d, pusat.z + Math.sin(A) * R + Math.cos(A) * q.q); this.awan.setMatrixAt(n, M); }); this.awan.instanceMatrix.needsUpdate = true; this.#ikuti(pusat);
+    const redup = halus(0, .35, Math.min(Math.abs(j - 5.6), Math.abs(j - 18.8))); this.cahaya.intensity = campur(a[5], b[5], t) * redup; seragam.warnaCahaya.value.copy(this.cahaya.color).multiplyScalar(this.cahaya.intensity / 3); this.kubah.position.set(pusat.x, 0, pusat.z); this.#ikuti(pusat);
   }
-  static #m = new T.Matrix4();
 
   // Bayangan hanya dihitung di sekitar pemain. Letaknya dikunci ke petak supaya tidak bergetar.
   aturBayangan(ukuran, jangkau) {
     const c = this.cahaya; c.castShadow = ukuran > 0; if (!ukuran) return; c.shadow.mapSize.set(ukuran, ukuran); c.shadow.map?.dispose(); c.shadow.map = null;
-    Object.assign(c.shadow.camera, { left: -jangkau, right: jangkau, top: jangkau, bottom: -jangkau, near: 1, far: 240 }); c.shadow.camera.updateProjectionMatrix(); c.shadow.normalBias = .06; c.shadow.bias = -.0005; c.shadow.radius = 1.6; this.petakBayangan = jangkau * 2 / ukuran * 4;
+    Object.assign(c.shadow.camera, { left: -jangkau, right: jangkau, top: jangkau, bottom: -jangkau, near: 1, far: 260 }); c.shadow.camera.updateProjectionMatrix(); c.shadow.normalBias = .05; c.shadow.bias = -.0006; c.shadow.radius = 2; this.petakBayangan = jangkau * 2 / ukuran * 4;
   }
-  #ikuti(p) { const k = this.petakBayangan || 1, x = Math.round(p.x / k) * k, z = Math.round(p.z / k) * k; this.cahaya.target.position.set(x, 0, z); this.cahaya.position.set(x, 0, z).addScaledVector(this.arah, 120); }
+  #ikuti(p) { const k = this.petakBayangan || 1, x = Math.round(p.x / k) * k, z = Math.round(p.z / k) * k; this.cahaya.target.position.set(x, 0, z); this.cahaya.position.set(x, 0, z).addScaledVector(this.arah, 130); }
 }

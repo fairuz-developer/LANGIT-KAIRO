@@ -3,14 +3,6 @@ import * as T from 'three';
 
 const _m = new T.Matrix4(), _n = new T.Matrix3(), _v = new T.Vector3(), _w = new T.Color(), _q = new T.Quaternion(), _e = new T.Euler(), _p = new T.Vector3(), _s = new T.Vector3();
 
-// Mengelompokkan titik yang letaknya sama, untuk garis tepi yang tidak pecah di sudut.
-function kelompok(g) {
-  if (g.userData.kel) return g.userData.kel;
-  const p = g.attributes.position, peta = new Map(), kel = new Uint16Array(p.count), wakil = [];
-  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 2e3)},${Math.round(p.getY(i) * 2e3)},${Math.round(p.getZ(i) * 2e3)}`; let n = peta.get(k); if (n === undefined) { peta.set(k, n = wakil.length); wakil.push(i); } kel[i] = n; }
-  return g.userData.kel = { kel, wakil };
-}
-
 const simpan = new Map();
 const ambil = (nama, buat) => { let g = simpan.get(nama); if (!g) simpan.set(nama, g = buat()); return g; };
 export const BENTUK = {
@@ -36,6 +28,14 @@ export const BENTUK = {
     const t = []; for (let i = 0; i <= 9; i++) { const a = i / 9, y = a * 1.18; t.push(new T.Vector2(Math.max(.001, Math.cos(Math.asin(Math.min(1, a ** 1.25))) * (1 + .07 * Math.sin(a * 5))), y)); }
     return new T.LatheGeometry(t, sisi);
   }),
+  segitiga: () => ambil('segitiga', () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-.5, 0, 0, 0, -1, 0, .5, 0, 0, -.5, 0, 0, .5, 0, 0, 0, -1, 0], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1], 3)); return g; }), // bendera kecil dua sisi
+  cincin: () => ambil('cincin', () => new T.TorusGeometry(1, .09, 6, 20)), // ban
+  // gumpalan daun yang tidak rata
+  gumpal: (n = 0) => ambil('gumpal' + n, () => { const g = new T.SphereGeometry(1, 11, 7), p = g.attributes.position, v = new T.Vector3(), s = n * 2.1; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + .20 * Math.sin(v.x * 4.1 + s) * Math.cos(v.z * 3.7 + s * 1.7) + .13 * Math.sin(v.y * 7.3 + v.x * 5.1 + s) + .09 * Math.cos(v.z * 9.1 + v.y * 4.7 + s); p.setXYZ(i, v.x * k, v.y * k, v.z * k); } const q = g.attributes.normal.clone(); g.computeVertexNormals(); const m = g.attributes.normal; for (let i = 0; i < m.count; i++) { v.set(m.getX(i) + q.getX(i), m.getY(i) + q.getY(i), m.getZ(i) + q.getZ(i)).normalize(); m.setXYZ(i, v.x, v.y, v.z); } return g; }),
+  // pelepah palem: lembar panjang dengan anak daun di kiri-kanan, ujungnya di +z
+  pelepah: () => ambil('pelepah', () => { const p = [], n = []; for (let i = 0; i < 11; i++) { const t = i / 11, z = t, y = .55 * Math.sin(t * 2.5) - t * t * .95, l = .34 * Math.sin(Math.min(1, t * 1.5 + .25) * Math.PI * .72) + .05; for (const s of [-1, 1]) { const a = [s * .012, y, z], b = [s * .012, y - .03, z + .075], c = [s * l, y - l * .55, z + .16]; const t1 = s > 0 ? [a, b, c] : [a, c, b]; for (const q of t1) { p.push(...q); n.push(s * .35, .9, .1); } } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([...p], 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); const i = []; for (let k = 0; k < p.length / 3; k += 3) i.push(k, k + 1, k + 2, k, k + 2, k + 1); g.setIndex(i); return g; }),
+  // baju tergantung: 0 kemeja, 1 jubah panjang
+  baju: (n = 0) => ambil('baju' + n, () => { const s = new T.Shape(), b = n ? -1.3 : -.62; s.moveTo(-.09, 0); s.lineTo(-.24, -.05); s.lineTo(-.42, n ? -.5 : -.3); s.lineTo(-.31, n ? -.56 : -.38); s.lineTo(-.22, -.24); s.lineTo(n ? -.3 : -.23, b); s.lineTo(n ? .3 : .23, b); s.lineTo(.22, -.24); s.lineTo(.31, n ? -.56 : -.38); s.lineTo(.42, n ? -.5 : -.3); s.lineTo(.24, -.05); s.lineTo(.09, 0); s.lineTo(0, -.07); const g = new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: false }); g.translate(0, 0, -.04); return g; }),
   limas: (sisi = 4) => ambil('limas' + sisi, () => new T.ConeGeometry(1, 1, sisi)),
   // daun jendela melengkung: lebar 1, tinggi 1 (setengah lingkaran di atas), tebal 1
   jendela: (runcing = 0) => ambil('jen' + runcing, () => { const s = new T.Shape(); s.moveTo(-.5, -.5); s.lineTo(.5, -.5); s.lineTo(.5, .12); if (runcing) { s.quadraticCurveTo(.48, .36, 0, .5); s.quadraticCurveTo(-.48, .36, -.5, .12); } else s.absellipse(0, .12, .5, .38, 0, Math.PI, false); return tengah(new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 6 })); }),
@@ -63,37 +63,30 @@ function tengah(g) { g.translate(0, 0, -.5); return g; }
 function mungil(g, m) { if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(_v); const e = m.elements, u = [_v.x * Math.hypot(e[0], e[1], e[2]), _v.y * Math.hypot(e[4], e[5], e[6]), _v.z * Math.hypot(e[8], e[9], e[10])].sort((a, b) => a - b); return u[1] < .45 && u[2] < 1.2; }
 
 export class Cetak {
-  constructor() { this.p = []; this.n = []; this.w = []; this.s = []; this.i = []; this.ik = []; this.gp = []; this.ga = []; this.gi = []; }
+  constructor() { this.p = []; this.n = []; this.w = []; this.s = []; this.i = []; this.ik = []; }
 
-  // Menambah satu bentuk. garis = ikut diberi garis tepi, nyala = terang di malam hari, corak = nomor corak permukaan.
+  // Menambah satu bentuk. garis: false = bagian kecil yang boleh hilang dari jauh, nyala = terang di malam hari, corak = nomor corak permukaan.
   tambah(g, matriks, warna, { garis = true, nyala = 0, corak = 0, kecil = !garis && mungil(g, matriks) } = {}) {
     const p = g.attributes.position, n = g.attributes.normal, idx = g.index, a0 = this.p.length / 3; _n.getNormalMatrix(matriks); _w.set(warna);
-    const { kel, wakil } = kelompok(g), g0 = this.gp.length / 3, arah = garis ? wakil.map(() => []) : null;
     for (let k = 0; k < p.count; k++) {
       _v.fromBufferAttribute(p, k).applyMatrix4(matriks); this.p.push(_v.x, _v.y, _v.z);
       _v.fromBufferAttribute(n, k).applyMatrix3(_n).normalize(); this.n.push(_v.x, _v.y, _v.z);
       this.w.push(_w.r, _w.g, _w.b); this.s.push(nyala, corak);
-      if (garis) { const d = arah[kel[k]]; if (!d.some(q => q[0] * _v.x + q[1] * _v.y + q[2] * _v.z > .94)) d.push([_v.x, _v.y, _v.z]); }
     }
     const m = idx ? idx.count : p.count, balik = matriks.determinant() < 0;
-    for (let k = 0; k < m; k += 3) { let a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c = idx ? idx.getX(k + 2) : k + 2; if (balik) [b, c] = [c, b]; (kecil ? this.ik : this.i).push(a0 + a, a0 + b, a0 + c); if (garis) this.gi.push(g0 + kel[a], g0 + kel[b], g0 + kel[c]); }
-    if (garis) wakil.forEach((v, k) => {
-      _v.fromBufferAttribute(p, v).applyMatrix4(matriks); this.gp.push(_v.x, _v.y, _v.z);
-      let x = 0, y = 0, z = 0; for (const q of arah[k]) { x += q[0]; y += q[1]; z += q[2]; } const l = Math.hypot(x, y, z) || 1, s = Math.min(l, 1.75) / l; this.ga.push(x * s, y * s, z * s);
-    });
+    for (let k = 0; k < m; k += 3) { let a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c = idx ? idx.getX(k + 2) : k + 2; if (balik) [b, c] = [c, b]; (kecil ? this.ik : this.i).push(a0 + a, a0 + b, a0 + c); }
     return this;
   }
 
   kosong() { return !this.p.length; }
 
   // Menjadi benda siap gambar.
-  jadi(bahan, garis) {
+  jadi(bahan) {
     const g = new T.BufferGeometry(), hasil = [];
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Int8BufferAttribute(new Int8Array(this.n.map(v => Math.round(v * 127))), 3, true));
     g.setAttribute('color', new T.Uint8BufferAttribute(new Uint8Array(this.w.map(v => Math.round(Math.min(1, v) * 255))), 3, true)); g.setAttribute('sifat', new T.Float32BufferAttribute(this.s, 2)); g.setIndex(this.i);
     hasil.push(new T.Mesh(g, bahan));
     if (this.ik.length) { const q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(this.ik); hasil[0].userData.kecil = new T.Mesh(q, bahan); } // jeruji, daun, jemuran: hanya digambar kalau dekat
-    if (garis && this.gp.length) { const h = new T.BufferGeometry(); h.setAttribute('position', new T.Float32BufferAttribute(this.gp, 3)); h.setAttribute('arah', new T.Float32BufferAttribute(this.ga, 3)); h.setIndex(this.gi); hasil.push(new T.Mesh(h, garis)); }
     return hasil;
   }
 }

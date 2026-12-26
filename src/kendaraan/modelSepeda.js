@@ -1,6 +1,6 @@
 // Sepeda kota dengan keranjang rotan. Bagian yang bergerak dipisah: roda, setang, dan pedal. Depan menghadap +z.
 import * as T from 'three';
-import { bahanGaris, bahanKota } from '../inti/bahan.js';
+import { bahanKota } from '../inti/bahan.js';
 import { BENTUK, Cetak, Kuas } from '../inti/cetak.js';
 import { RODA } from './sepeda.js';
 
@@ -33,7 +33,7 @@ function buatPedal() { const k = new Kuas(new Cetak()); k.kotak(0, -.012, 0, .08
 
 export class TampilSepeda {
   constructor(adegan) {
-    const bahan = bahanKota(), garis = bahanGaris(.8), jadi = c => { const g = new T.Group(); for (const m of c.jadi(bahan, garis)) { g.add(m); if (m.material === bahan) m.castShadow = m.receiveShadow = true; } return g; }; this.akar = new T.Group(); this.akar.rotation.order = 'YXZ'; this.akar.visible = false; adegan.add(this.akar);
+    const bahan = bahanKota({ lokal: true }), jadi = c => { const g = new T.Group(); for (const m of c.jadi(bahan)) { g.add(m); if (m.material === bahan) m.castShadow = m.receiveShadow = true; } return g; }; this.akar = new T.Group(); this.akar.rotation.order = 'YXZ'; this.akar.visible = false; adegan.add(this.akar);
     this.setang = new T.Group(); this.setang.position.z = POROS.setang; this.setang.add(jadi(buatSetang())); this.depan = jadi(buatRoda()); this.depan.position.set(0, RODA, POROS.depan - POROS.setang); this.setang.add(this.depan); this.belakang = jadi(buatRoda()); this.belakang.position.set(0, RODA, POROS.belakang);
     this.engkol = jadi(buatEngkol()); this.engkol.position.set(0, ...POROS.pedal); this.pedal = [-1, 1].map(() => jadi(buatPedal())); this.standar = jadi(buatStandar()); this.akar.add(this.standar, jadi(buatRangka()), this.setang, this.belakang, this.engkol, ...this.pedal);
   }

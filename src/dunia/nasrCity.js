@@ -8,6 +8,8 @@ import * as B from './bangunan.js';
 import { HENTIAN, JALAN, KAMPUS, SETAPAK, TAMAN, TINGGI_TROTOAR as TT, TROTOAR as TR, ZEBRA } from './peta.js';
 import { BACAAN } from '../interaksi/papanBaca.js';
 import { Tabrakan } from './tabrakan.js';
+import { susunKotaTua } from './kotaTua.js';
+import * as P from './perabot.js';
 
 const PETAK = 44;
 
@@ -52,7 +54,7 @@ export function susunKota(papan) {
   hadap(-9.9, 10, 18.6, Math.PI, ['ahwa', 'baju']); hadap(10.3, 29.4, 18.6, Math.PI, ['pulsa']); hadap(-9.9, 9, 52.9, 0, ['sayur']); hadap(9.3, 29.4, 52.9, 0, ['jus', 'alat']);
   blok(-170, 10, -104, 61.5, { utara: ['', 'baju', 'cukur,sayur'], selatan: ['', '', 'laundry'] }); blok(40, 10, 92, 61.5, { utara: ['jus,baju', '', 'apotek'], selatan: ['roti', '', ''] });
   blok(-170, 70.5, -104, 120, { utara: ['', 'alat', ''] }); blok(-96, 70.5, -37, 120, { utara: ['sayur', 'cukur', 'ahwa,jus'] }); blok(-27, 70.5, 32, 120, { utara: ['roti,pulsa', '', 'laundry'] }); blok(40, 70.5, 92, 120, { utara: ['', 'alat', ''] });
-  blok(-170, -68, -82, -10, { selatan: ['', 'apotek', '', 'pulsa,roti', ''] }); blok(-170, -128, -82, -76); blok(-74, -128, -4, -76, { selatan: ['alat', '', 'baju', ''] });
+  susunKotaTua({ di, datar, trotoar, padat, papan, acak, cahaya, bangku, gedung, L }); blok(-74, -128, -4, -76, { selatan: ['alat', '', 'baju', ''] });
   trotoar(100, 10, 170, 128, 0xc9b088, C.pasir); for (let i = 0; i < 9; i++) B.palem(di(108, 20 + i * 12), padat, acak, 106 + (i % 2) * 5, 20 + i * 12, acak.antara(5, 8)); // lahan kosong di timur
   for (const [z0, z1] of [[14, 60], [70, 118]]) B.pagar(di, padat, [103, z0], [103, z1], 0x8a8f94);
 
