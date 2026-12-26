@@ -15,7 +15,7 @@ export class GerakTubuh {
     if (k.diTanah && !this.tadiTanah) this.darat = k.vyLalu < -4 ? 0 : 9; this.tadiTanah = k.diTanah; this.darat += dt;
     let cepat = 16;
     if (k.sikap === 'duduk') {
-      const n = Math.sin(t * 1.7); cepat = 7; S('pinggul', -.08); S('dada', .1 + .01 * n); S('kepala', -.02, .35 * Math.sin(t * .31) * Math.sin(t * .17 + 2)); for (const [q, m] of [['Ki', 1], ['Ka', -1]]) { S('paha' + q, -1.42, 0, m * .09); S('lutut' + q, 1.45); S('kaki' + q, 0); S('lengan' + q, -.42, 0, m * .04); S('siku' + q, -.85, 0, -m * .25); S('tangan' + q, .1); }
+      const n = Math.sin(t * 1.7); cepat = 7; S('pinggul', -.08); S('dada', .1 + .01 * n); S('kepala', -.02, .35 * Math.sin(t * .31) * Math.sin(t * .17 + 2)); for (const [q, m] of [['Ki', 1], ['Ka', -1]]) { S('paha' + q, -1.42, 0, m * .09); S('lutut' + q, 1.45); S('kaki' + q, 0); S('lengan' + q, -.2, 0, m * .02); S('siku' + q, -.92, 0, -m * .3); S('tangan' + q, -.35); }
     } else if (k.diTanah) {
       const A = campur(.46, .86, lari) * jalan, nafas = Math.sin(t * 2.1), lk = campur(.95, 1.8, lari) * jalan, maju = .16 * lari;
       for (const [q, u, v] of [['Ki', s, c], ['Ka', -s, -c]]) {

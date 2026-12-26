@@ -60,7 +60,7 @@ function gabung(a, b) { // dua sisi: luar dan dalam
 function tengah(g) { g.translate(0, 0, -.5); return g; }
 
 // Benda tipis atau kecil (jeruji, tali, daun) tidak terlihat dari jauh, jadi dipisah supaya bisa disembunyikan.
-function mungil(g, m) { if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(_v); const e = m.elements, u = [_v.x * Math.hypot(e[0], e[1], e[2]), _v.y * Math.hypot(e[4], e[5], e[6]), _v.z * Math.hypot(e[8], e[9], e[10])].sort((a, b) => a - b); return u[1] < .45; }
+function mungil(g, m) { if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(_v); const e = m.elements, u = [_v.x * Math.hypot(e[0], e[1], e[2]), _v.y * Math.hypot(e[4], e[5], e[6]), _v.z * Math.hypot(e[8], e[9], e[10])].sort((a, b) => a - b); return u[1] < .45 && u[2] < 1.2; }
 
 export class Cetak {
   constructor() { this.p = []; this.n = []; this.w = []; this.s = []; this.i = []; this.ik = []; this.gp = []; this.ga = []; this.gi = []; }

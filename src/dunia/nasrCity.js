@@ -81,7 +81,7 @@ export function susunKota(papan) {
   B.halte(di(-52, 12), padat, papan, -52, 12.6);
   for (const x of [-140, -118, -70, -10, 14, 60, 84, 130]) for (const q of [-1, 1]) if (!(q < 0 && x === 60)) B.lampuJalan(di(x, q * 11), padat, x, q * 10.8, q > 0 ? Math.PI : 0, cahaya); for (const j of JALAN) if (!j.utama) for (let s = j.a + (j.p === -32 ? 33 : 20), n = 0; s < Math.min(j.b, 128); s += 21, n++) { const q = n % 2 ? 1 : -1, l = j.p + q * (j.w / 2 + .5), [x, z] = j.arah === 'h' ? [s, l] : [l, s]; if (JALAN.some(o => o.arah !== j.arah && Math.abs(s - o.p) < o.w / 2 + 2) || x > 101 || (z > 11 && z < 17)) continue; B.lampuJalan(di(x, z), padat, x, z, j.arah === 'h' ? (q > 0 ? Math.PI : 0) : -q * Math.PI / 2, cahaya); }
   for (const [x, z] of [[-24.9, 33.5], [-25, 36.3], [-1, 11.4], [3, 11.5]]) B.meja(di(x, z), padat, acak, x, z);
-  for (const [x, z] of [[-37.7, 50], [-26.4, 26.6], [-60, 11], [8, 62], [48, 10.8], [-60, 71.2], [50, -11.2]]) B.tongSampah(di(x, z), padat, acak, x, z); for (const [x, z] of [[-38, 38.5], [-26.2, 52], [-84, 11.2], [20, 10.9], [70, 11], [-10, 60.7], [-70, 60.6], [-50, 71.3], [14, 71.3], [74, 60.6]]) B.pohon(di(x, z), padat, acak, x, z, acak.antara(4, 5.4));
+  for (const [x, z] of [[-37.7, 50], [-26.4, 26.6], [-60, 11], [8, 62], [48, 10.8], [-60, 71.2], [50, -11.2]]) B.tongSampah(di(x, z), padat, acak, x, z); for (const [x, z] of [[-38, 38.5], [-26.2, 52], [-84, 11.2], [20, 10.9], [70, 11], [-10, 60.7], [-70, 60.6], [-50, 71.3], [14, 71.3], [74, 60.6]]) B.pohon(di(x, z), padat, acak, x, z, acak.antara(5.2, 6.4));
 
   BACAAN.forEach((b, i) => B.papanBaca(di(b.x, b.z), padat, b.x, b.z, [0, 0, -Math.PI / 2, Math.PI][i]));
   // mobil dan tuktuk yang diparkir di jalan kecil

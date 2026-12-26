@@ -7,7 +7,7 @@ export class Masukan {
     addEventListener('keydown', e => { if (!this.aktif || e.target.closest?.('input,select,button')) return; const n = TOMBOL[e.code]; if (n) { e.preventDefault(); if (!e.repeat) this.baru.add(n); this.tahan.add(n); this.#cara(false); } });
     addEventListener('keyup', e => { const n = TOMBOL[e.code]; if (n) this.tahan.delete(n); });
     addEventListener('blur', () => this.lepas()); document.addEventListener('visibilitychange', () => { if (document.hidden) { this.lepas(); if (this.aktif) this.saatJeda?.(); } });
-    document.addEventListener('pointerlockchange', () => { const k = document.pointerLockElement === kanvas; if (!k && this.terkunci && this.aktif) this.saatJeda?.(); this.terkunci = k; });
+    document.addEventListener('pointerlockchange', () => { const k = document.pointerLockElement === kanvas; if (k && !this.aktif) { document.exitPointerLock(); return; } /* izin mengunci datang terlambat, menu sudah terbuka */ if (!k && this.terkunci && this.aktif) this.saatJeda?.(); this.terkunci = k; });
     // mouse: dikunci saat diklik; kalau browser menolak, bisa diputar sambil menahan tombol
     kanvas.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || !this.aktif) return; this.#cara(false); this.kunci(); this.seret = true; }); addEventListener('pointerup', () => { this.seret = false; });
     addEventListener('mousemove', e => { if (this.aktif && (this.terkunci || this.seret) && !this.sentuh) { this.geserX += Math.max(-150, Math.min(150, e.movementX)); this.geserY += Math.max(-150, Math.min(150, e.movementY)); } });
